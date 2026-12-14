@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "gentle-local",
+      "credentials": [
+        {
+          "accessKey": "local-access",
+          "secretKey": "local-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
