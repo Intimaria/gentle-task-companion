@@ -1,0 +1,5 @@
+# SOPS: cifrado con age (clave personal de Inti).
+creation_rules:
+  # Respaldo cifrado del estado y las variables del bootstrap (estado local a propósito).
+  - path_regex: infra/bootstrap/.*\.sops(\.json)?$
+    age: age1hm9g58mxdjhc4s5t8f87tvk68gdnpdk7ngztw2sy7vrcw7jtueqss47mfd

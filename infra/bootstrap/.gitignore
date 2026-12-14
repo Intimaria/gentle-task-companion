@@ -2,4 +2,7 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
-.envrc
+.envrc.local
+# Respaldo cifrado con SOPS: este sí se versiona.
+!terraform.tfstate.sops.json
+!terraform.tfvars.sops

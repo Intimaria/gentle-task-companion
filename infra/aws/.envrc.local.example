@@ -1,0 +1,8 @@
+# Copiar a .envrc.local (no se versiona) y correr `direnv reload`.
+
+# emulated (MiniStack, default) o real (AWS).
+export GENTLE_MODE=emulated
+
+# Solo para modo real: tu perfil SSO de ~/.aws/config (rol gentle-deploy).
+# Antes de usarlo: aws sso login --profile <tu-perfil>
+# export GENTLE_AWS_PROFILE=<tu-perfil>

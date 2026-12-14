@@ -3,6 +3,8 @@
 *.tfstate.*
 *.tfvars
 lambda.zip
-# Credenciales/entorno local del proyecto (dummy, pero no se versiona).
+pre-signup.zip
+# Entorno local (modo y perfil): no se versiona. El .envrc sí.
 .aws/
-.envrc
+.envrc.local
+backend.real.hcl

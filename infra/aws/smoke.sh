@@ -6,11 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Env seguro (por si direnv no está activo): perfil dummy + endpoint a MiniStack.
-export AWS_SHARED_CREDENTIALS_FILE="$PWD/.aws/credentials" AWS_CONFIG_FILE="$PWD/.aws/config"
-export AWS_PROFILE=ministack AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+# Env seguro aunque direnv esté en modo real: ~/.aws desconectado, creds dummy,
+# endpoint a MiniStack y workspace emulado (si no, leería los outputs del despliegue real).
+export AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null
+export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 export AWS_ENDPOINT_URL=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test
-unset AWS_SESSION_TOKEN || true
+export TF_WORKSPACE=default
+unset AWS_PROFILE AWS_SESSION_TOKEN TF_CLI_ARGS_plan TF_CLI_ARGS_apply || true
 
 POOL=$(tofu output -raw user_pool_id)
 CLIENT=$(tofu output -raw cognito_client_id)

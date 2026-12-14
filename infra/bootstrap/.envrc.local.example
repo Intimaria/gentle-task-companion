@@ -1,0 +1,5 @@
+# Copiar a .envrc.local (no se versiona) y correr `direnv reload`.
+
+# Perfil SSO de ~/.aws/config con permisos de administración de IAM Identity Center.
+# Antes de usarlo: aws sso login --profile <tu-perfil>
+export GENTLE_AWS_PROFILE=<tu-perfil>

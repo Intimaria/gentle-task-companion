@@ -1,0 +1,7 @@
+# Copiar a backend.real.hcl (no versionado). El bucket sale del output de infra/bootstrap:
+#   (cd ../bootstrap && tofu output -raw state_bucket)
+bucket       = "gentle-tfstate-<ID de cuenta>"
+key          = "infra/aws/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
