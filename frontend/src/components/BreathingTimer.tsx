@@ -1,94 +1,204 @@
 'use client'
-import React from "react";
-import { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../hooks/useTranslation";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
-const PHASES = [
-  { labelKey: "breatheIn", fallback: "Breathe in…", duration: 4000, scale: 1.25 },
-  { labelKey: "hold", fallback: "Hold…", duration: 7000, scale: 1.25 },
-  { labelKey: "breatheOut", fallback: "Breathe out…", duration: 8000, scale: 1 },
-];
+type Phase = { labelKey: string; ms: number; scale: number; still: string };
 
-export default function BreathingTimer({ cycles = 3, onDone }: { cycles?: number; onDone?: () => void }) {
+// 4-7-8 stays the default. The other two are gentler options the person can choose.
+// TODO(inti): confirm the alternative rhythms (4-6 and 4-4-4-4) with the professionals
+// who advise the project before publishing.
+const RHYTHMS: Record<string, { label: string; descKey: string; phases: Phase[] }> = {
+  "478": {
+    label: "4-7-8",
+    descKey: "breathingDesc_478",
+    phases: [
+      { labelKey: "breatheIn", ms: 4000, scale: 1.25, still: "bg-sky-100" },
+      { labelKey: "hold", ms: 7000, scale: 1.25, still: "bg-violet-100" },
+      { labelKey: "breatheOut", ms: 8000, scale: 1, still: "bg-green-100" },
+    ],
+  },
+  "46": {
+    label: "4-6",
+    descKey: "breathingDesc_46",
+    phases: [
+      { labelKey: "breatheIn", ms: 4000, scale: 1.25, still: "bg-sky-100" },
+      { labelKey: "breatheOut", ms: 6000, scale: 1, still: "bg-green-100" },
+    ],
+  },
+  box: {
+    label: "4-4-4-4",
+    descKey: "breathingDesc_box",
+    phases: [
+      { labelKey: "breatheIn", ms: 4000, scale: 1.25, still: "bg-sky-100" },
+      { labelKey: "hold", ms: 4000, scale: 1.25, still: "bg-violet-100" },
+      { labelKey: "breatheOut", ms: 4000, scale: 1, still: "bg-green-100" },
+      { labelKey: "hold", ms: 4000, scale: 1, still: "bg-amber-100" },
+    ],
+  },
+};
+const DEFAULT_RHYTHM = "478";
+
+type Status = "idle" | "running" | "paused" | "done";
+
+/**
+ * Breathing timer.
+ * - Starts only when the person presses "Start" (no automatic start).
+ * - Can be paused and resumed (WCAG 2.2.2).
+ * - Does not close by itself at the end: it offers "Another round".
+ * - Screen readers hear the phase ("Breathe in…") once per phase, not every second.
+ * - With reduced motion the circle does not grow or shrink: its colour changes per phase.
+ */
+export default function BreathingTimer({ cycles = 3, titleId }: { cycles?: number; titleId?: string }) {
   const { t } = useTranslation();
-  const [intro, setIntro] = useState(true);
+  const reduced = usePrefersReducedMotion();
+  const rhythmSelectId = useId();
+  const [rhythm, setRhythm] = useState(DEFAULT_RHYTHM);
+  const phases = RHYTHMS[rhythm].phases;
+  const [status, setStatus] = useState<Status>("idle");
   const [phase, setPhase] = useState(0);
   const [cycle, setCycle] = useState(0);
-
-  // Show "Ready? Let's start..." for 3 seconds before starting breathing
-  useEffect(() => {
-    const introTimeout = setTimeout(() => setIntro(false), 3000);
-    return () => clearTimeout(introTimeout);
-  }, []);
+  const [remaining, setRemaining] = useState(phases[0].ms);
+  const phaseEnd = useRef(0);
+  const circleRef = useRef<HTMLDivElement>(null);
+  const [frozen, setFrozen] = useState<string | null>(null);
 
   useEffect(() => {
-    if (intro) return;
-    if (cycle >= cycles) {
-      onDone?.();
-      return;
-    }
-    const timeout = setTimeout(() => {
-      if (phase === PHASES.length - 1) {
-        setPhase(0);
-        setCycle(c => c + 1);
-      } else {
-        setPhase(p => p + 1);
+    if (status !== "running") return;
+    phaseEnd.current = Date.now() + remaining;
+    const tick = window.setInterval(() => {
+      const left = phaseEnd.current - Date.now();
+      if (left > 0) {
+        setRemaining(left);
+        return;
       }
-    }, PHASES[phase].duration);
-    return () => clearTimeout(timeout);
-  }, [intro, phase, cycle, cycles, onDone]);
+      window.clearInterval(tick);
+      if (phase < phases.length - 1) {
+        setPhase(phase + 1);
+        setRemaining(phases[phase + 1].ms);
+      } else if (cycle + 1 < cycles) {
+        setCycle(cycle + 1);
+        setPhase(0);
+        setRemaining(phases[0].ms);
+      } else {
+        setStatus("done");
+      }
+    }, 200);
+    return () => window.clearInterval(tick);
+    // `remaining` is read only when the phase starts or resumes, on purpose.
+  }, [status, phase, cycle, cycles, phases]);
 
-  // During intro, keep scale at 1 and show intro text
-  const scale = intro ? 1 : PHASES[phase].scale;
-  const transitionDuration = intro ? "0ms" : `${PHASES[phase].duration}ms`;
-  const [timeLeft, setTimeLeft] = useState(PHASES[phase].duration / 1000);
+  function reset(next: Status, r = rhythm) {
+    setFrozen(null);
+    setPhase(0);
+    setCycle(0);
+    setRemaining(RHYTHMS[r].phases[0].ms);
+    setStatus(next);
+  }
 
-  useEffect(() => {
-    if (intro) return;
-    setTimeLeft(PHASES[phase].duration / 1000);
-    if (cycle >= cycles) return;
-    const interval = setInterval(() => {
-      setTimeLeft(t => (t > 0 ? t - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [intro, phase, cycle, cycles]);
+  function pause() {
+    const el = circleRef.current;
+    setFrozen(el ? getComputedStyle(el).transform : null);
+    setStatus("paused");
+  }
+
+  function resume() {
+    setFrozen(null);
+    setStatus("running");
+  }
+
+  const current = phases[phase];
+  const active = status === "running" || status === "paused";
+
+  let phaseText: string;
+  if (status === "idle") phaseText = t("breathingIntro");
+  else if (status === "done") phaseText = t("breathingFinished");
+  else if (status === "paused") phaseText = t("breathingPaused");
+  else phaseText = t(current.labelKey);
+
+  let style: React.CSSProperties = {};
+  if (!reduced) {
+    if (status === "running") {
+      style = { transform: `scale(${current.scale})`, transition: `transform ${remaining}ms cubic-bezier(0.4, 0, 0.2, 1)` };
+    } else if (status === "paused") {
+      style = { transform: frozen && frozen !== "none" ? frozen : `scale(${current.scale})`, transition: "none" };
+    } else {
+      style = { transform: "scale(1)", transition: "transform 600ms ease-out" };
+    }
+  }
+
+  const control =
+    status === "idle"
+      ? { label: t("breathingStart"), action: () => setStatus("running") }
+      : status === "running"
+      ? { label: t("breathingPause"), action: pause }
+      : status === "paused"
+      ? { label: t("breathingResume"), action: resume }
+      : { label: t("breathingAgain"), action: () => reset("running") };
+
+  const circleColour =
+    reduced && active ? current.still : "bg-gradient-to-br from-pink-300 via-yellow-50 to-green-200";
 
   return (
-    <div className="flex flex-col items-center justify-center gap-8 pt-8 pb-2">
-      <div className="mb-4 text-center max-w-md">
-        <h2 className="text-xl font-bold text-pink-600 mb-2">{t('breathingTitle') || '4-7-8 Breathing'}</h2>
-        <p className="text-blue-900 text-base leading-relaxed">
-          {t('breathingDesc1')} {" "}
-          <span className="font-semibold">{t('breathingDescBold')}</span>. {" "}
-          {t('breathingDesc2')}
-        </p>
+    <div className="flex flex-col items-center justify-center gap-6 pb-2 pt-2">
+      <div className="max-w-md text-center">
+        <h2 id={titleId} className="mb-2 text-xl font-bold text-pink-800">
+          {t("breathingTitle", { rhythm: RHYTHMS[rhythm].label })}
+        </h2>
+        <p className="text-base leading-relaxed text-blue-900">{t(RHYTHMS[rhythm].descKey)}</p>
       </div>
+
+      <div className="flex items-center gap-2">
+        <label htmlFor={rhythmSelectId} className="text-sm font-medium text-gray-800">
+          {t("breathingRhythm")}
+        </label>
+        <select
+          id={rhythmSelectId}
+          value={rhythm}
+          disabled={active}
+          onChange={(e) => {
+            setRhythm(e.target.value);
+            reset("idle", e.target.value);
+          }}
+          className="rounded border border-gray-500 bg-white px-2 py-1 text-gray-900"
+        >
+          {Object.keys(RHYTHMS).map((key) => (
+            <option key={key} value={key}>
+              {t(`rhythm_${key}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div
-        className="w-60 h-60 rounded-full bg-gradient-to-br from-pink-300 via-yellow-50 to-green-200 shadow-xl flex flex-col items-center justify-center transition-transform"
-        style={{
-          transform: `scale(${scale})`,
-          transition: `transform ${transitionDuration} cubic-bezier(0.4, 0, 0.2, 1)`,
-        }}
+        ref={circleRef}
+        className={`flex h-60 w-60 flex-col items-center justify-center rounded-full shadow-xl ${circleColour}`}
+        style={style}
       >
-        <span className="text-2xl text-fuchsia-700 font-light text-center px-2 mb-2 transition-colors duration-300 tracking-wide drop-shadow-sm">
-          {intro
-            ? t('breathingIntro') || "Ready? Let's start…"
-            : t(PHASES[phase].labelKey) || PHASES[phase].fallback}
-        </span>
-        {!intro && (
-          <span className="text-lg text-blue-500 font-mono mt-2" aria-live="polite">
-            {timeLeft}s
+        {/* Live region: only the phase is announced, once per phase. */}
+        <p aria-live="polite" className="mb-2 px-4 text-center text-2xl tracking-wide text-fuchsia-900">
+          {phaseText}
+        </p>
+        {active && (
+          // role="timer" is not announced by default: the seconds stay silent.
+          <span role="timer" className="mt-2 font-mono text-lg text-blue-900">
+            {Math.ceil(remaining / 1000)} s
           </span>
         )}
       </div>
-      {!intro && (
-        <div className="text-base text-blue-700 mt-2 font-medium tracking-wide animate-fade-in">
-          {t('cycle') ? `${t('cycle')} ${cycle + 1} of ${cycles}` : `Cycle ${cycle + 1} of ${cycles}`}
-        </div>
+
+      {active && (
+        <p className="text-base font-medium tracking-wide text-blue-800">
+          {t("cycleOf", { n: cycle + 1, total: cycles })}
+        </p>
       )}
-      <div className="mt-4 text-center text-blue-500 text-sm max-w-xs">
-        {t('breathingTip') || 'Try to keep your shoulders relaxed and let your exhale be gentle. If you feel lightheaded, return to normal breathing.'}
-      </div>
+
+      {/* One button whose label changes, so keyboard focus is never lost. */}
+      <button type="button" onClick={control.action} className="min-h-11 rounded-full bg-blue-800 px-6 py-2 font-semibold text-white">
+        {control.label}
+      </button>
+
+      <p className="max-w-xs text-center text-sm text-blue-800">{t("breathingTip")}</p>
     </div>
   );
 }

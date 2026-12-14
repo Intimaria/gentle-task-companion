@@ -1,19 +1,23 @@
 'use client'
-import React from "react";
+import React, { forwardRef } from "react";
 
 type CommCardProps = {
   phrase: string;
   onClick?: () => void;
 };
 
-export default function CommCard({ phrase, onClick }: CommCardProps) {
+// The visible phrase is the accessible name; no aria-label needed (it could drift).
+const CommCard = forwardRef<HTMLButtonElement, CommCardProps>(function CommCard({ phrase, onClick }, ref) {
   return (
     <button
-      className="w-full py-8 px-4 rounded-xl bg-fuchsia-100 text-fuchsia-900 text-xl font-semibold shadow hover:bg-fuchsia-200 transition-all focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+      ref={ref}
+      type="button"
+      className="w-full rounded-xl bg-fuchsia-100 px-4 py-8 text-xl font-semibold text-fuchsia-900 shadow transition-all hover:bg-fuchsia-200"
       onClick={onClick}
-      aria-label={phrase}
     >
       {phrase}
     </button>
   );
-}
+});
+
+export default CommCard;

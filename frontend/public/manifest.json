@@ -1,12 +1,13 @@
 {
   "name": "Gentle Task Companion",
-  "short_name": "GentleTasks",
+  "short_name": "Gentle",
   "description": "A gentle, accessible task companion with soothing audio, gratitude, and crisis support.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f6fa",
   "theme_color": "#a3c9c7",
-  "orientation": "portrait",
   "icons": [
     {
       "src": "/icon-192.png",

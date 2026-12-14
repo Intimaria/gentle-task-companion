@@ -6,6 +6,8 @@ export default function Sparkle() {
       className="absolute inset-0 w-full h-full pointer-events-none animate-sparkle"
       viewBox="0 0 40 40"
       fill="none"
+      aria-hidden="true"
+      focusable="false"
     >
       <g>
         <circle cx="20" cy="10" r="1.5" fill="#f472b6" />

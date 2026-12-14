@@ -1,3 +1,4 @@
+'use client'
 import React from "react";
 import { useTranslation } from "../hooks/useTranslation";
 
@@ -26,26 +27,32 @@ function SoothingAudioMiniPlayer({
   if (!sound || current === null) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-white/95 rounded-full shadow-2xl flex items-center px-6 py-3 gap-4 border-2 border-fuchsia-300 backdrop-blur-lg min-w-[280px] max-w-[95vw] transition-all animate-fade-in">
-      <span className="text-3xl" aria-label={t(sound.name)}>{sound.icon}</span>
-      <span className="font-semibold text-fuchsia-900 text-base truncate max-w-[100px]">{t(sound.name)}</span>
+    <div className="fixed bottom-4 left-1/2 z-[9999] flex min-w-[280px] max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border-2 border-fuchsia-700 bg-white/95 px-5 py-3 shadow-2xl backdrop-blur-lg">
+      <span className="text-3xl" aria-hidden="true">
+        {sound.icon}
+      </span>
+      {/* No truncation: long names wrap to two lines instead of being cut. */}
+      <span className="line-clamp-2 max-w-[9rem] text-base font-semibold leading-tight text-fuchsia-900">{t(sound.name)}</span>
+      {/* Play/Pause: the name changes with the action, without aria-pressed (APG). */}
       <button
-        className="rounded-full p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-400 bg-fuchsia-100 hover:bg-fuchsia-200 transition"
-        aria-label={isPlaying ? "Pause" : "Play"}
+        type="button"
+        className="min-h-11 min-w-11 rounded-full bg-fuchsia-100 p-2 transition hover:bg-fuchsia-200"
+        aria-label={isPlaying ? t("pause") : t("play")}
         onClick={() => (isPlaying ? pause() : play(current))}
       >
         {isPlaying ? (
-          <svg width="24" height="24" fill="none" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="2" fill="#a21caf"/><rect x="14" y="5" width="4" height="14" rx="2" fill="#a21caf"/></svg>
+          <svg width="24" height="24" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="2" fill="#a21caf"/><rect x="14" y="5" width="4" height="14" rx="2" fill="#a21caf"/></svg>
         ) : (
-          <svg width="24" height="24" fill="none" viewBox="0 0 24 24"><path d="M7 5v14l11-7L7 5z" fill="#a21caf"/></svg>
+          <svg width="24" height="24" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5v14l11-7L7 5z" fill="#a21caf"/></svg>
         )}
       </button>
       <button
-        className="rounded-full p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-400 bg-fuchsia-100 hover:bg-fuchsia-200 transition"
-        aria-label="Stop"
+        type="button"
+        className="min-h-11 min-w-11 rounded-full bg-fuchsia-100 p-2 transition hover:bg-fuchsia-200"
+        aria-label={t("stop")}
         onClick={stop}
       >
-        <svg width="24" height="24" fill="none" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3" fill="#a21caf"/></svg>
+        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="3" fill="#a21caf"/></svg>
       </button>
       <input
         type="range"
@@ -53,9 +60,9 @@ function SoothingAudioMiniPlayer({
         max={1}
         step={0.01}
         value={volume}
-        onChange={e => setVolume(Number(e.target.value))}
-        aria-label="Volume"
-        className="accent-fuchsia-400 w-24 h-2"
+        onChange={(e) => setVolume(Number(e.target.value))}
+        aria-label={t("volume")}
+        className="h-6 w-24 accent-fuchsia-700"
       />
     </div>
   );

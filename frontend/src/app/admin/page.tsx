@@ -2,13 +2,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../hooks/useAuth";
-import { useTranslation } from "../../hooks/useTranslation";
+import { useTranslation, usePageTitle } from "../../lib/i18n";
 import { api, uploadToPresigned, type MediaItem, type MediaKind } from "../../lib/api";
 
 type Gate = "checking" | "allowed" | "denied";
 
 export default function AdminPage() {
   const { t } = useTranslation();
+  usePageTitle("adminTitle");
   const { user, loading, signIn } = useAuth();
   const [gate, setGate] = useState<Gate>("checking");
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -60,22 +61,22 @@ export default function AdminPage() {
 
   if (loading || gate === "checking") {
     return (
-      <main className="flex flex-col min-h-screen items-center justify-center gap-8 p-4 pb-24">
-        <p className="text-gray-600">{t("loading")}</p>
+      <main className="flex flex-col min-h-dvh items-center justify-center gap-8 p-4 pb-24">
+        <p role="status" className="text-gray-800">{t("loading")}</p>
       </main>
     );
   }
 
   if (gate === "denied") {
     return (
-      <main className="flex flex-col min-h-screen items-center justify-center gap-6 p-4 pb-24">
-        <p className="text-gray-600 max-w-sm text-center">{t("adminOnly")}</p>
+      <main className="flex flex-col min-h-dvh items-center justify-center gap-6 p-4 pb-24">
+        <p className="text-gray-900 max-w-sm text-center">{t("adminOnly")}</p>
         {!user && (
-          <button onClick={signIn} className="px-6 py-2 rounded bg-blue-500 text-white font-semibold shadow">
+          <button type="button" onClick={signIn} className="px-6 py-2 rounded bg-blue-700 text-white font-semibold shadow">
             {t("signIn")}
           </button>
         )}
-        <Link href="/" className="text-fuchsia-700 hover:text-fuchsia-900 text-sm font-medium">← {t("backToHome")}</Link>
+        <Link href="/" className="inline-block rounded-full bg-white/70 px-3 py-1 text-fuchsia-900 hover:bg-white text-sm font-medium"><span aria-hidden="true">← </span>{t("backToHome")}</Link>
       </main>
     );
   }
@@ -84,14 +85,14 @@ export default function AdminPage() {
   const meditations = media.filter((m) => m.kind === "meditation");
 
   return (
-    <main className="flex flex-col min-h-screen items-center gap-8 p-4 pb-24">
+    <main className="flex flex-col min-h-dvh items-center gap-8 p-4 pb-24">
       <div className="w-full max-w-md">
-        <Link href="/" className="text-fuchsia-700 hover:text-fuchsia-900 text-sm font-medium">← {t("backToHome")}</Link>
+        <Link href="/" className="inline-block rounded-full bg-white/70 px-3 py-1 text-fuchsia-900 hover:bg-white text-sm font-medium"><span aria-hidden="true">← </span>{t("backToHome")}</Link>
       </div>
 
       <section className="w-full max-w-md bg-white/70 rounded-xl shadow p-6">
         <h1 className="text-2xl font-bold mb-1 text-fuchsia-800">{t("adminTitle")}</h1>
-        <p className="text-gray-500 text-sm mb-5">{t("adminSubtitle")}</p>
+        <p className="text-gray-700 text-sm mb-5">{t("adminSubtitle")}</p>
 
         <form onSubmit={handleUpload} className="flex flex-col gap-3">
           <label className="text-sm font-medium text-gray-700">
@@ -99,7 +100,7 @@ export default function AdminPage() {
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as MediaKind)}
-              className="mt-1 w-full px-2 py-2 border rounded"
+              className="mt-1 w-full px-2 py-2 border border-gray-500 rounded"
             >
               <option value="sound">{t("mediaKindSound")}</option>
               <option value="meditation">{t("mediaKindMeditation")}</option>
@@ -112,7 +113,7 @@ export default function AdminPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("adminNamePlaceholder")}
-              className="mt-1 w-full px-2 py-2 border rounded"
+              className="mt-1 w-full px-2 py-2 border border-gray-500 rounded"
             />
           </label>
 
@@ -127,12 +128,12 @@ export default function AdminPage() {
             />
           </label>
 
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
 
           <button
             type="submit"
             disabled={!file || !name.trim() || uploading}
-            className="bg-blue-500 text-white rounded py-2 font-semibold shadow disabled:opacity-50"
+            className="bg-blue-700 text-white rounded py-2 font-semibold shadow disabled:opacity-50"
           >
             {uploading ? t("adminUploading") : t("adminUpload")}
           </button>
@@ -161,7 +162,7 @@ function MediaList({
   emptyText: string;
   deleteLabel: string;
 }) {
-  if (items.length === 0) return <p className="text-gray-400 text-sm">{emptyText}</p>;
+  if (items.length === 0) return <p className="text-gray-700 text-sm">{emptyText}</p>;
   return (
     <ul className="flex flex-col gap-3">
       {items.map((m) => (
@@ -169,11 +170,15 @@ function MediaList({
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-gray-700">{m.name}</span>
             <button
-              aria-label={deleteLabel}
+              type="button"
+              aria-label={`${deleteLabel}: ${m.name}`}
               onClick={() => onDelete(m)}
-              className="text-gray-400 hover:text-red-500 transition"
-            >🗑️</button>
+              className="flex min-h-11 min-w-11 items-center justify-center rounded text-gray-600 hover:text-red-700 transition"
+            ><span aria-hidden="true">🗑️</span></button>
           </div>
+          {/* TODO(inti): meditations need a transcript field here (backend change), WCAG 1.2.1.
+              There are no caption files to put in a <track>, so the lint rule is silenced until then. */}
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <audio controls src={m.url} className="w-full h-9" />
         </li>
       ))}

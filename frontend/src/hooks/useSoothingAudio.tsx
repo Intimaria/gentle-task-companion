@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { fadeIn, safePlay, DEFAULT_VOLUME } from "../lib/audio";
 
 export type SoothingSound = {
   name: string;
@@ -9,13 +10,16 @@ export type SoothingSound = {
 
 export function useSoothingAudio(
   sounds: SoothingSound[],
-  stopSafeMessage?: () => void
+  stopSafeMessage?: () => void,
+  /** Current volume (0..1). Read on every fade step so changes are respected. */
+  getVolume: () => number = () => DEFAULT_VOLUME
 ) {
   const [current, setCurrent] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stopFade = useRef<(() => void) | null>(null);
 
-  function play(index: number) {
+  async function play(index: number) {
     stopSafeMessage?.();
     if (current !== index) {
       if (audioRef.current) {
@@ -27,16 +31,27 @@ export function useSoothingAudio(
       audioRef.current.onended = () => setIsPlaying(false);
       setCurrent(index);
     }
-    audioRef.current?.play();
+    const audio = audioRef.current;
+    if (!audio) return;
+    // Gentle start: fade in instead of starting at full volume.
+    stopFade.current?.();
+    stopFade.current = fadeIn(audio, getVolume);
     setIsPlaying(true);
+    // If the browser blocks playback or the file fails, do not show "playing".
+    if (!(await safePlay(audio))) {
+      stopFade.current?.();
+      setIsPlaying(false);
+    }
   }
 
   function pause() {
+    stopFade.current?.();
     audioRef.current?.pause();
     setIsPlaying(false);
   }
 
   function stop() {
+    stopFade.current?.();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;

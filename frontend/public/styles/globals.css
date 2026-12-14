@@ -2,11 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-
+/* Fixed elements (crisis button on top, bottom bar and players below) must never
+   cover the control that has keyboard focus (WCAG 2.4.11). The browser keeps this
+   much space free when it scrolls a focused element into view. */
+html {
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: 7rem;
+}
 
 body {
   @apply min-h-screen bg-gradient-to-br from-pink-300 via-fuchsia-300 to-violet-400 font-sans;
   color: var(--foreground);
+}
+
+/* One visible focus indicator for the whole app (WCAG 2.4.7, 2.4.13).
+   fuchsia-900 (#701a75): 10.2:1 on white, 6:1 or more on the pink background.
+   Only for keyboard focus (:focus-visible), so mouse and touch do not show it. */
+:focus-visible {
+  outline: 3px solid #701a75;
+  outline-offset: 2px;
+}
+
+/* Crisis link: clear of the iPhone notch, and not fixed on very short screens
+   (landscape phone, 400% zoom) where it would cover half of the content. */
+.crisis-link {
+  top: max(1.5rem, env(safe-area-inset-top));
+}
+@media (max-height: 400px) {
+  .crisis-link {
+    position: absolute;
+  }
+}
+
+/* Bottom bar clear of the iPhone home indicator. */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 @keyframes shimmer {
@@ -24,4 +54,17 @@ body {
 }
 .animate-sparkle {
   animation: sparkle 0.5s ease-in;
+}
+
+/* Reduced motion, for the whole app (WCAG 2.3.3, 2.2.2). Animations and transitions
+   end at once. The breathing circle has its own still version (BreathingTimer). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
