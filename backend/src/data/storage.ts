@@ -4,6 +4,7 @@ import { PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ulid } from "ulid";
 import { makeDocClient, TABLE_NAME } from "./client";
 import { userPk } from "./table";
+import { downloadImage, normalizeImageUrl } from "./companion";
 
 const doc = makeDocClient();
 export const BUCKET = process.env.S3_BUCKET || "gentle-media";
@@ -41,10 +42,9 @@ export interface SavedAnimal {
 }
 
 export async function saveAnimal(sub: string, species: string, sourceUrl: string): Promise<{ id: string }> {
-  const res = await fetch(sourceUrl);
-  if (!res.ok) throw new Error(`fetch image responded ${res.status}`);
-  const contentType = res.headers.get("content-type") || "image/jpeg";
-  const body = new Uint8Array(await res.arrayBuffer());
+  // Defensa en profundidad: la ruta ya valida, pero esta función nunca descarga una URL libre.
+  const url = normalizeImageUrl(species, sourceUrl);
+  const { body, contentType } = await downloadImage(url);
   const id = ulid();
   const s3Key = `users/${sub}/${id}`;
   await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: s3Key, Body: body, ContentType: contentType }));

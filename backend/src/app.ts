@@ -7,7 +7,13 @@ import type { Gratitude } from "./data/gratitudes";
 import type { Profile } from "./data/profile";
 import type { Dashboard } from "./data/dashboard";
 import type { AnimalImage } from "./data/companion";
-import { isSpecies, isSupported } from "./data/companion";
+import {
+  isSpecies,
+  isSupported,
+  normalizeImageUrl,
+  InvalidImageUrlError,
+  ImageRejectedError,
+} from "./data/companion";
 import type { SavedAnimal } from "./data/storage";
 import type { MediaItem } from "./data/media";
 import { isMediaKind } from "./data/media";
@@ -184,7 +190,23 @@ export function createApp(deps: AppDeps): Hono {
     if (typeof species !== "string" || typeof url !== "string") {
       return c.json({ error: "species and url are required" }, 400);
     }
-    return c.json(await deps.saveAnimal(c.get("sub"), species, url), 201);
+    if (!isSpecies(species) || !isSupported(species)) {
+      return c.json({ error: "unsupported species" }, 400);
+    }
+    let safeUrl: string;
+    try {
+      safeUrl = normalizeImageUrl(species, url);
+    } catch {
+      return c.json({ error: "image url not allowed" }, 400);
+    }
+    try {
+      return c.json(await deps.saveAnimal(c.get("sub"), species, safeUrl), 201);
+    } catch (err) {
+      if (err instanceof InvalidImageUrlError || err instanceof ImageRejectedError) {
+        return c.json({ error: "image not accepted" }, 400);
+      }
+      return c.json({ error: "could not save animal" }, 502);
+    }
   });
 
   app.get("/companion/saved", async (c) => {

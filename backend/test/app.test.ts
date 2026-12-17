@@ -165,7 +165,7 @@ describe("companion API", () => {
     const res = await app.request("/companion/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ species: "cat", url: "http://x/c.jpg" }),
+      body: JSON.stringify({ species: "cat", url: "https://cdn2.thecatapi.com/images/c.jpg" }),
     });
     expect(res.status).toBe(401);
   });
@@ -175,11 +175,31 @@ describe("companion API", () => {
     const res = await app.request("/companion/save", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ species: "cat", url: "http://x/c.jpg" }),
+      body: JSON.stringify({ species: "cat", url: "https://cdn2.thecatapi.com/images/c.jpg" }),
     });
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.id).toBeDefined();
+  });
+
+  it("POST /companion/save with a host outside the allowlist → 400 (SSRF)", async () => {
+    const token = await sign("save-test-user");
+    const res = await app.request("/companion/save", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ species: "cat", url: "http://169.254.169.254/latest/meta-data/" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("POST /companion/save with an unsupported species → 400", async () => {
+    const token = await sign("save-test-user");
+    const res = await app.request("/companion/save", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ species: "dragon", url: "https://cdn2.thecatapi.com/images/c.jpg" }),
+    });
+    expect(res.status).toBe(400);
   });
 
   it("GET /companion/saved WITHOUT token → 401", async () => {
