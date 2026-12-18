@@ -84,13 +84,16 @@ variable "lambda_reserved_concurrency" {
 variable "api_throttle_rate" {
   description = "Pedidos por segundo sostenidos que acepta la API (por stage)."
   type        = number
-  default     = 10
+  default     = 5
 }
 
+# Medido el 2026-12-18: con ráfaga 20, 23 de 40 pedidos simultáneos terminaron en 503 porque la
+# cuenta permite 10 ejecuciones concurrentes de Lambda. Con ráfaga 10 el exceso recibe 429 limpio
+# en API Gateway y no dispara la alarma de 5xx.
 variable "api_throttle_burst" {
-  description = "Ráfaga máxima de pedidos que acepta la API."
+  description = "Ráfaga máxima de pedidos que acepta la API. No mayor que la concurrencia de Lambda de la cuenta (10)."
   type        = number
-  default     = 20
+  default     = 10
 }
 
 variable "log_retention_days" {
