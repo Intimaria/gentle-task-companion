@@ -92,6 +92,68 @@ resource "aws_ssoadmin_permission_set_inline_policy" "deploy" {
         Action   = ["sts:GetCallerIdentity"]
         Resource = "*"
       },
+      # --- Operación (etapa 1): alertas, alarmas, anomalías y la política del budget action ---
+      # Acotado a recursos con prefijo gentle- donde el servicio lo permite.
+      {
+        Sid      = "AlertsTopic"
+        Effect   = "Allow"
+        Action   = ["sns:*"]
+        Resource = "arn:aws:sns:*:*:gentle-*"
+      },
+      {
+        Sid    = "AlarmsWrite"
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:PutMetricAlarm",
+          "cloudwatch:DeleteAlarms",
+          "cloudwatch:TagResource",
+          "cloudwatch:UntagResource",
+          "cloudwatch:ListTagsForResource",
+        ]
+        Resource = "arn:aws:cloudwatch:*:*:alarm:gentle-*"
+      },
+      {
+        # DescribeAlarms no admite acotar por recurso.
+        Sid      = "AlarmsRead"
+        Effect   = "Allow"
+        Action   = ["cloudwatch:DescribeAlarms"]
+        Resource = "*"
+      },
+      {
+        # Cost Explorer no permite acotar las anomalías por nombre.
+        Sid    = "CostAnomalies"
+        Effect = "Allow"
+        Action = [
+          "ce:CreateAnomalyMonitor",
+          "ce:GetAnomalyMonitors",
+          "ce:UpdateAnomalyMonitor",
+          "ce:DeleteAnomalyMonitor",
+          "ce:CreateAnomalySubscription",
+          "ce:GetAnomalySubscriptions",
+          "ce:UpdateAnomalySubscription",
+          "ce:DeleteAnomalySubscription",
+          "ce:TagResource",
+          "ce:UntagResource",
+          "ce:ListTagsForResource",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AppManagedPolicies"
+        Effect = "Allow"
+        Action = [
+          "iam:CreatePolicy",
+          "iam:GetPolicy",
+          "iam:GetPolicyVersion",
+          "iam:ListPolicyVersions",
+          "iam:CreatePolicyVersion",
+          "iam:DeletePolicyVersion",
+          "iam:DeletePolicy",
+          "iam:TagPolicy",
+          "iam:UntagPolicy",
+        ]
+        Resource = "arn:aws:iam::*:policy/gentle-*"
+      },
     ]
   })
 }
