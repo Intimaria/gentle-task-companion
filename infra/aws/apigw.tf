@@ -36,6 +36,13 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.http.id
   name        = "$default"
   auto_deploy = true
+
+  # Techo de costo: API Gateway rechaza con 429 lo que pase de estos límites,
+  # antes de invocar (y pagar) la Lambda.
+  default_route_settings {
+    throttling_rate_limit  = var.api_throttle_rate
+    throttling_burst_limit = var.api_throttle_burst
+  }
 }
 
 resource "aws_lambda_permission" "apigw" {

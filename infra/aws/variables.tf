@@ -72,3 +72,29 @@ variable "budget_limit" {
   type        = string
   default     = "5"
 }
+
+# --- Techo de costo y operación (etapa 1) ---
+
+variable "lambda_reserved_concurrency" {
+  description = "Copias simultáneas máximas de la Lambda. -1 = sin reserva (usa el pool de la cuenta). Revisar la cuota de la cuenta antes de fijarla."
+  type        = number
+  default     = -1
+}
+
+variable "api_throttle_rate" {
+  description = "Pedidos por segundo sostenidos que acepta la API (por stage)."
+  type        = number
+  default     = 10
+}
+
+variable "api_throttle_burst" {
+  description = "Ráfaga máxima de pedidos que acepta la API."
+  type        = number
+  default     = 20
+}
+
+variable "log_retention_days" {
+  description = "Días que se guardan los logs de las Lambdas."
+  type        = number
+  default     = 14
+}

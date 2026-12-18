@@ -38,3 +38,16 @@ resource "aws_lambda_permission" "presignup" {
   principal     = "cognito-idp.amazonaws.com"
   source_arn    = aws_cognito_user_pool.pool.arn
 }
+
+# Logs del trigger: hasta ahora el grupo lo creaba Lambda sola, sin retención (para siempre).
+resource "aws_cloudwatch_log_group" "presignup" {
+  name              = "/aws/lambda/${aws_lambda_function.presignup.function_name}"
+  retention_in_days = var.log_retention_days
+}
+
+# El grupo ya existe en AWS real: se importa en vez de crearlo (en MiniStack no existe).
+import {
+  for_each = var.emulated ? toset([]) : toset(["/aws/lambda/gentle-presignup"])
+  to       = aws_cloudwatch_log_group.presignup
+  id       = each.value
+}

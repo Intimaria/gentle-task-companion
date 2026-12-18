@@ -6,6 +6,9 @@
 resource "aws_cognito_user_pool" "pool" {
   name = "gentle-pool"
 
+  # Perder el pool deja los datos sin dueño (USER#<sub>): no se puede borrar por accidente.
+  deletion_protection = var.emulated ? "INACTIVE" : "ACTIVE"
+
   # Signup SIN verificación: el email (si se provee) se auto-verifica, así la Hosted UI
   # no pide código de confirmación. Usuario+password alcanzan para registrarse.
   auto_verified_attributes = ["email"]
@@ -15,10 +18,10 @@ resource "aws_cognito_user_pool" "pool" {
   }
 
   schema {
-    attribute_data_type      = "String"
-    name                     = "email"
-    required                 = true
-    mutable                  = true
+    attribute_data_type = "String"
+    name                = "email"
+    required            = true
+    mutable             = true
     string_attribute_constraints {
       min_length = 0
       max_length = 2048

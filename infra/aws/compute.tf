@@ -10,6 +10,13 @@ module "backend_lambda" {
   runtime       = "nodejs20.x"
   timeout       = 30
 
+  # Techo de costo: tope de copias simultáneas (-1 = sin reserva; ver variables.tf).
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+
+  # Logs: 14 días y en JSON en AWS real (MiniStack no soporta el formato JSON).
+  cloudwatch_logs_retention_in_days = var.log_retention_days
+  logging_log_format                = var.emulated ? "Text" : "JSON"
+
   # Paquete = el bundle de esbuild (un solo index.js con todas las deps).
   create_package         = false
   local_existing_package = "${path.module}/lambda.zip"
@@ -34,7 +41,8 @@ module "backend_lambda" {
     OIDC_JWKS_URI = var.emulated ? "${var.ministack_internal_endpoint}/${aws_cognito_user_pool.pool.id}/.well-known/jwks.json" : "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.pool.id}/.well-known/jwks.json"
     OIDC_AUDIENCE = aws_cognito_user_pool_client.web.id
     # RBAC real via claim cognito:groups; ADMIN_SUBS queda como fallback dev.
-    ADMIN_SUBS = "demo-user,admin"
+    # En AWS real el admin sale SOLO del grupo de Cognito; la lista por sub es solo para desarrollo.
+    ADMIN_SUBS = var.emulated ? "demo-user,admin" : ""
     # El CORS lo maneja API Gateway (evita headers duplicados con el de la app).
     SKIP_APP_CORS = "1"
   }
