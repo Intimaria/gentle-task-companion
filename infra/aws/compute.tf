@@ -7,7 +7,7 @@ module "backend_lambda" {
 
   function_name = "gentle-backend"
   handler       = "index.handler"
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs22.x"
   timeout       = 30
 
   # Techo de costo: tope de copias simultáneas (-1 = sin reserva; ver variables.tf).

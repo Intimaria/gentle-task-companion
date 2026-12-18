@@ -1,4 +1,4 @@
-FROM node:20.18.1-slim AS build
+FROM node:22.22.2-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -16,7 +16,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_OIDC_METADATA_URL=$NEXT_PUBLIC_OIDC_METADATA_URL
 RUN npm run build
 
-FROM node:20.18.1-slim
+FROM node:22.22.2-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/.next/standalone ./

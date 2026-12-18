@@ -6,7 +6,7 @@ await build({
   entryPoints: ["src/lambda.ts"],
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node22",
   format: "cjs",
   // .js (no .cjs): el runtime nodejs de Lambda resuelve `index.handler` sobre index.js,
   // y como el zip no lleva package.json, trata el archivo como CommonJS.
