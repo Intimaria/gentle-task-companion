@@ -139,6 +139,13 @@ resource "aws_ssoadmin_permission_set_inline_policy" "deploy" {
         Resource = "*"
       },
       {
+        # Certificado TLS de CloudFront (ACM en us-east-1). ACM no permite acotar la creación por nombre.
+        Sid      = "Certificates"
+        Effect   = "Allow"
+        Action   = ["acm:*"]
+        Resource = "*"
+      },
+      {
         Sid    = "AppManagedPolicies"
         Effect = "Allow"
         Action = [

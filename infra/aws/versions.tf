@@ -43,3 +43,17 @@ provider "aws" {
     }
   }
 }
+
+# CloudFront solo acepta certificados de ACM emitidos en us-east-1. Hoy var.region ya es
+# us-east-1, pero el alias evita depender de eso. Mismo tratamiento que el provider principal
+# en el emulador (MiniStack no emula CloudFront ni ACM: esos recursos llevan count = 0).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  access_key                  = var.emulated ? "test" : null
+  secret_key                  = var.emulated ? "test" : null
+  skip_credentials_validation = var.emulated
+  skip_metadata_api_check     = var.emulated
+  skip_requesting_account_id  = var.emulated
+}
