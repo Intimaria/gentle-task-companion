@@ -18,7 +18,7 @@
     "@aws-sdk/lib-dynamodb": "3.1102.0",
     "@aws-sdk/s3-request-presigner": "3.1103.0",
     "@hono/node-server": "1.19.17",
-    "hono": "4.13.0",
+    "hono": "4.13.27",
     "jose": "5.10.0",
     "ulid": "3.0.2"
   },
