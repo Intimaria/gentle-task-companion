@@ -264,3 +264,39 @@ describe("media admin — DELETE /admin/media/:kind/:id", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("media admin — input limits", () => {
+  it("upload-url rejects a contentType that is not audio", async () => {
+    const token = await signWithGroups("admin-user", ["admin"]);
+    const res = await app.request("/admin/media/upload-url", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "sound", contentType: "text/html" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("confirm rejects an s3Key that does not match media/<kind>/<id>", async () => {
+    const token = await signWithGroups("admin-user", ["admin"]);
+    for (const s3Key of ["users/someone-else/abc", "media/meditation/m1", "media/sound/../x"]) {
+      const res = await app.request("/admin/media", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: "m1", name: "Rain", kind: "sound", s3Key, contentType: "audio/mpeg" }),
+      });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("confirm rejects a name over 100 characters and a non-audio contentType", async () => {
+    const token = await signWithGroups("admin-user", ["admin"]);
+    const post = (body: unknown) =>
+      app.request("/admin/media", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    expect((await post({ id: "m1", name: "r".repeat(101), kind: "sound", s3Key: "media/sound/m1", contentType: "audio/mpeg" })).status).toBe(400);
+    expect((await post({ id: "m1", name: "Rain", kind: "sound", s3Key: "media/sound/m1", contentType: "image/png" })).status).toBe(400);
+  });
+});

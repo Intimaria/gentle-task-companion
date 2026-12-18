@@ -111,6 +111,7 @@ export default function AdminPage() {
             {t("adminName")}
             <input
               value={name}
+              maxLength={100}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("adminNamePlaceholder")}
               className="mt-1 w-full px-2 py-2 border border-gray-500 rounded"

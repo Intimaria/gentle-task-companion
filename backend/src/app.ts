@@ -1,5 +1,18 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { bodyLimit } from "hono/body-limit";
+import {
+  MAX_BODY_BYTES,
+  LIMITS,
+  MEDIA_CONTENT_TYPES,
+  requiredText,
+  optionalText,
+  isMood,
+  isLocale,
+  isPhone,
+  isTimestamp,
+  isId,
+} from "./validation";
 import { createAuth, type AuthConfig } from "./auth/oidc";
 import type { Mood, CreateMoodInput } from "./data/moods";
 import type { Task } from "./data/tasks";
@@ -78,6 +91,8 @@ export function createApp(deps: AppDeps): Hono {
       }),
     );
   }
+  // Ningún pedido legítimo pasa de unos pocos KB: cortar antes de parsear o autenticar.
+  app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: "payload too large" }, 413) }));
   const auth = createAuth(deps.auth);
   // GET /companion y GET /media son PÚBLICOS. El resto requiere auth.
   app.use("*", (c, next) => {
@@ -101,7 +116,10 @@ export function createApp(deps: AppDeps): Hono {
     const body = await c.req.json().catch(() => ({}));
     const mood = typeof body.mood === "string" ? body.mood.trim() : "";
     if (!mood) return c.json({ error: "mood is required" }, 400);
-    return c.json(await deps.moods.createMood(c.get("sub"), { mood, note: body.note }), 201);
+    if (!isMood(mood)) return c.json({ error: "invalid mood" }, 400);
+    const note = optionalText(body.note, LIMITS.moodNote);
+    if (note === null) return c.json({ error: `note must be at most ${LIMITS.moodNote} characters` }, 400);
+    return c.json(await deps.moods.createMood(c.get("sub"), { mood, note }), 201);
   });
   app.get("/moods", async (c) => {
     const moods = await deps.moods.listMoods(c.get("sub"), { from: c.req.query("from"), to: c.req.query("to") });
@@ -110,17 +128,21 @@ export function createApp(deps: AppDeps): Hono {
   app.delete("/moods", async (c) => {
     const ts = c.req.query("ts");
     if (!ts) return c.json({ error: "ts is required" }, 400);
+    if (!isTimestamp(ts)) return c.json({ error: "invalid ts" }, 400);
     await deps.moods.deleteMood(c.get("sub"), ts);
     return c.body(null, 204);
   });
 
   app.post("/tasks", async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const text = typeof body.text === "string" ? body.text.trim() : "";
-    if (!text) return c.json({ error: "text is required" }, 400);
+    const raw = typeof body.text === "string" ? body.text.trim() : "";
+    if (!raw) return c.json({ error: "text is required" }, 400);
+    const text = requiredText(raw, LIMITS.taskText);
+    if (!text) return c.json({ error: `text must be at most ${LIMITS.taskText} characters` }, 400);
     return c.json(await deps.tasks.createTask(c.get("sub"), text), 201);
   });
   app.patch("/tasks/:id", async (c) => {
+    if (!isId(c.req.param("id"))) return c.json({ error: "invalid id" }, 400);
     const body = await c.req.json().catch(() => ({}));
     const status = body.status;
     if (status !== "not_started" && status !== "in_progress" && status !== "completed") {
@@ -135,14 +157,17 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ tasks: await deps.tasks.listTasks(c.get("sub"), valid ? status : undefined) });
   });
   app.delete("/tasks/:id", async (c) => {
+    if (!isId(c.req.param("id"))) return c.json({ error: "invalid id" }, 400);
     await deps.tasks.deleteTask(c.get("sub"), c.req.param("id"));
     return c.body(null, 204);
   });
 
   app.post("/gratitudes", async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const text = typeof body.text === "string" ? body.text.trim() : "";
-    if (!text) return c.json({ error: "text is required" }, 400);
+    const raw = typeof body.text === "string" ? body.text.trim() : "";
+    if (!raw) return c.json({ error: "text is required" }, 400);
+    const text = requiredText(raw, LIMITS.gratitudeText);
+    if (!text) return c.json({ error: `text must be at most ${LIMITS.gratitudeText} characters` }, 400);
     return c.json(await deps.gratitudes.createGratitude(c.get("sub"), text), 201);
   });
   app.get("/gratitudes", async (c) => {
@@ -151,6 +176,7 @@ export function createApp(deps: AppDeps): Hono {
   app.delete("/gratitudes", async (c) => {
     const ts = c.req.query("ts");
     if (!ts) return c.json({ error: "ts is required" }, 400);
+    if (!isTimestamp(ts)) return c.json({ error: "invalid ts" }, 400);
     await deps.gratitudes.deleteGratitude(c.get("sub"), ts);
     return c.body(null, 204);
   });
@@ -158,15 +184,24 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/me", async (c) => c.json(await deps.profile.getProfile(c.get("sub"))));
   app.put("/me", async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const profile: Profile = {
-      ...(typeof body.preferredSpecies === "string" ? { preferredSpecies: body.preferredSpecies } : {}),
-      ...(typeof body.locale === "string" ? { locale: body.locale } : {}),
-      ...(body.emergencyContact &&
-      typeof body.emergencyContact.name === "string" &&
-      typeof body.emergencyContact.phone === "string"
-        ? { emergencyContact: { name: body.emergencyContact.name, phone: body.emergencyContact.phone } }
-        : {}),
-    };
+    const profile: Profile = {};
+    if (body.preferredSpecies !== undefined) {
+      if (typeof body.preferredSpecies !== "string" || !isSpecies(body.preferredSpecies)) {
+        return c.json({ error: "invalid preferredSpecies" }, 400);
+      }
+      profile.preferredSpecies = body.preferredSpecies;
+    }
+    if (body.locale !== undefined) {
+      if (!isLocale(body.locale)) return c.json({ error: "invalid locale" }, 400);
+      profile.locale = body.locale;
+    }
+    if (body.emergencyContact !== undefined) {
+      const ec = body.emergencyContact ?? {};
+      const name = requiredText(ec.name, LIMITS.contactName);
+      if (!name) return c.json({ error: `contact name must be 1 to ${LIMITS.contactName} characters` }, 400);
+      if (!isPhone(ec.phone)) return c.json({ error: "invalid contact phone" }, 400);
+      profile.emergencyContact = { name, phone: ec.phone.trim() };
+    }
     return c.json(await deps.profile.putProfile(c.get("sub"), profile));
   });
 
@@ -220,6 +255,7 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/admin/media/upload-url", async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!isMediaKind(body.kind) || typeof body.contentType !== "string") return c.json({ error: "kind and contentType required" }, 400);
+    if (!MEDIA_CONTENT_TYPES.has(body.contentType)) return c.json({ error: "contentType must be audio" }, 400);
     return c.json(await deps.createUploadUrl(body.kind, body.contentType));
   });
   app.post("/admin/media", async (c) => {
@@ -227,12 +263,17 @@ export function createApp(deps: AppDeps): Hono {
     const { id, name, kind, s3Key, contentType } = body;
     if (typeof id !== "string" || typeof name !== "string" || !isMediaKind(kind) || typeof s3Key !== "string" || typeof contentType !== "string")
       return c.json({ error: "invalid media" }, 400);
-    await deps.confirmMedia({ id, name, kind, s3Key, contentType });
+    const cleanName = requiredText(name, LIMITS.mediaName);
+    // La clave tiene que ser exactamente la que generó upload-url: nada de apuntar a otro objeto del bucket.
+    if (!isId(id) || !cleanName || !MEDIA_CONTENT_TYPES.has(contentType) || s3Key !== `media/${kind}/${id}`)
+      return c.json({ error: "invalid media" }, 400);
+    await deps.confirmMedia({ id, name: cleanName, kind, s3Key, contentType });
     return c.json({ ok: true }, 201);
   });
   app.delete("/admin/media/:kind/:id", async (c) => {
     const kind = c.req.param("kind");
     if (!isMediaKind(kind)) return c.json({ error: "invalid kind" }, 400);
+    if (!isId(c.req.param("id"))) return c.json({ error: "invalid id" }, 400);
     await deps.deleteMedia(kind, c.req.param("id"));
     return c.body(null, 204);
   });

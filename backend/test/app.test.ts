@@ -64,7 +64,7 @@ describe("moods API", () => {
     const post = await app.request("/moods", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ mood: "esperanzada" }),
+      body: JSON.stringify({ mood: "tired" }),
     });
     expect(post.status).toBe(201);
 
@@ -74,7 +74,7 @@ describe("moods API", () => {
     expect(get.status).toBe(200);
     const body = await get.json();
     expect(body.moods).toHaveLength(1);
-    expect(body.moods[0].mood).toBe("esperanzada");
+    expect(body.moods[0].mood).toBe("tired");
   });
 
   it("rejects an empty mood", async () => {
@@ -126,7 +126,7 @@ describe("domain API", () => {
   it("returns a dashboard", async () => {
     const token = await sign(`dom-dash-${Math.floor(performance.now() * 1000)}`);
     const h = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-    await app.request("/moods", { method: "POST", headers: h, body: JSON.stringify({ mood: "ok" }) });
+    await app.request("/moods", { method: "POST", headers: h, body: JSON.stringify({ mood: "neutral" }) });
     const get = await app.request("/dashboard", { headers: h });
     const d = await get.json();
     expect(d.moods).toHaveLength(1);
@@ -234,5 +234,66 @@ describe("media API", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body.media)).toBe(true);
+  });
+});
+
+describe("input limits", () => {
+  const authed = async (sub: string) => ({
+    Authorization: `Bearer ${await sign(sub)}`,
+    "Content-Type": "application/json",
+  });
+
+  it("rejects a body over 16 KB with 413, before touching the data", async () => {
+    const h = await authed("limits-body");
+    const res = await app.request("/tasks", { method: "POST", headers: h, body: JSON.stringify({ text: "x".repeat(20_000) }) });
+    expect(res.status).toBe(413);
+  });
+
+  it("rejects a mood that is not one of the six in the picker", async () => {
+    const h = await authed("limits-mood");
+    const res = await app.request("/moods", { method: "POST", headers: h, body: JSON.stringify({ mood: "esperanzada" }) });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a mood note over 500 characters and accepts one at the limit", async () => {
+    const h = await authed(`limits-note-${Math.floor(performance.now() * 1000)}`);
+    const tooLong = await app.request("/moods", { method: "POST", headers: h, body: JSON.stringify({ mood: "sad", note: "n".repeat(501) }) });
+    expect(tooLong.status).toBe(400);
+    const atLimit = await app.request("/moods", { method: "POST", headers: h, body: JSON.stringify({ mood: "sad", note: "n".repeat(500) }) });
+    expect(atLimit.status).toBe(201);
+  });
+
+  it("rejects a task over 200 characters and accepts one at the limit", async () => {
+    const h = await authed(`limits-task-${Math.floor(performance.now() * 1000)}`);
+    const tooLong = await app.request("/tasks", { method: "POST", headers: h, body: JSON.stringify({ text: "t".repeat(201) }) });
+    expect(tooLong.status).toBe(400);
+    const atLimit = await app.request("/tasks", { method: "POST", headers: h, body: JSON.stringify({ text: "t".repeat(200) }) });
+    expect(atLimit.status).toBe(201);
+  });
+
+  it("rejects a gratitude over 500 characters", async () => {
+    const h = await authed("limits-grat");
+    const res = await app.request("/gratitudes", { method: "POST", headers: h, body: JSON.stringify({ text: "g".repeat(501) }) });
+    expect(res.status).toBe(400);
+  });
+
+  it("validates the profile: species, locale and safe contact", async () => {
+    const h = await authed(`limits-prof-${Math.floor(performance.now() * 1000)}`);
+    const put = (body: unknown) => app.request("/me", { method: "PUT", headers: h, body: JSON.stringify(body) });
+    expect((await put({ preferredSpecies: "dragon" })).status).toBe(400);
+    expect((await put({ locale: "<script>" })).status).toBe(400);
+    expect((await put({ emergencyContact: { name: "", phone: "+54 9 11 1234-5678" } })).status).toBe(400);
+    expect((await put({ emergencyContact: { name: "Ana", phone: "llamame" } })).status).toBe(400);
+    expect((await put({ emergencyContact: { name: "a".repeat(101), phone: "+5491112345678" } })).status).toBe(400);
+    const ok = await put({ locale: "es-AR", emergencyContact: { name: "Ana", phone: "+54 9 11 1234-5678" } });
+    expect(ok.status).toBe(200);
+  });
+
+  it("rejects malformed ids and timestamps in the URL", async () => {
+    const h = await authed("limits-ids");
+    expect((await app.request("/tasks/..%2F..%2Fx", { method: "DELETE", headers: h })).status).toBe(400);
+    expect((await app.request(`/tasks/${"a".repeat(65)}`, { method: "DELETE", headers: h })).status).toBe(400);
+    expect((await app.request("/moods?ts=not%20a%20date", { method: "DELETE", headers: h })).status).toBe(400);
+    expect((await app.request("/gratitudes?ts=%3Cx%3E", { method: "DELETE", headers: h })).status).toBe(400);
   });
 });

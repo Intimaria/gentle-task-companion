@@ -340,6 +340,7 @@ export default function CrisisPage() {
           </label>
           <input
             id={nameId}
+            maxLength={100}
             className="mb-3 w-full rounded border border-gray-500 px-2 py-2"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -350,6 +351,7 @@ export default function CrisisPage() {
           </label>
           <input
             id={phoneId}
+            maxLength={32}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
