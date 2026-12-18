@@ -17,6 +17,11 @@ module "backend_lambda" {
   cloudwatch_logs_retention_in_days = var.log_retention_days
   logging_log_format                = var.emulated ? "Text" : "JSON"
 
+  # El log group lo crea OpenTofu: la Lambda no necesita logs:CreateLogGroup.
+  # Además, el módulo lo concede sobre un ARN de log stream (":*"), formato que AWS deja de
+  # aceptar para acciones de log group desde el 26/04/2027 (aviso de AWS Health, dic. 2026).
+  attach_create_log_group_permission = false
+
   # Paquete = el bundle de esbuild (un solo index.js con todas las deps).
   create_package         = false
   local_existing_package = "${path.module}/lambda.zip"
