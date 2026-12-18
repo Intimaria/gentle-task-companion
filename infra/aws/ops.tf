@@ -75,18 +75,15 @@ resource "aws_cloudwatch_metric_alarm" "dlq_messages" {
 
 # Cost Anomaly Detection (gratis): detecta gasto fuera de lo habitual por servicio y avisa
 # por email una vez por día. Complementa al budget, que mira el total del mes.
-resource "aws_ce_anomaly_monitor" "services" {
-  count             = local.ops_enabled
-  name              = "gentle-services"
-  monitor_type      = "DIMENSIONAL"
-  monitor_dimension = "SERVICE"
-}
-
+# AWS permite UN solo monitor por servicio por cuenta, y la cuenta ya trae
+# "Default-Services-Monitor" (creado por AWS). Su suscripción por defecto avisa a otro email
+# y solo desde 100 USD: inútil con un budget de 5. Esta suscripción se cuelga de ese monitor
+# (ARN en var.anomaly_monitor_arn, en real.tfvars) con umbral de 1 USD y al email de alertas.
 resource "aws_ce_anomaly_subscription" "daily_email" {
-  count            = local.ops_enabled
+  count            = var.emulated || var.anomaly_monitor_arn == "" ? 0 : 1
   name             = "gentle-anomalies"
   frequency        = "DAILY"
-  monitor_arn_list = [aws_ce_anomaly_monitor.services[0].arn]
+  monitor_arn_list = [var.anomaly_monitor_arn]
 
   subscriber {
     type    = "EMAIL"

@@ -98,3 +98,9 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "anomaly_monitor_arn" {
+  description = "ARN del monitor de anomalías por servicio que ya existe en la cuenta (Default-Services-Monitor). Vacío = sin suscripción."
+  type        = string
+  default     = ""
+}
