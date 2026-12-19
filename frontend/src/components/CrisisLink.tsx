@@ -4,15 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "../lib/i18n";
 
+/** Pages that already are the crisis screen: the button would only cover their title. */
+const CRISIS_PAGES = new Set(["/crisis", "/crisis-gatos"]);
+
 /**
- * The crisis button, on every screen except the crisis page itself.
+ * The crisis button, on every screen except the crisis pages themselves.
  * It is a single link styled as a button (no <button> nested inside <a>).
  * Rendered first in <body>, so it is the first thing Tab or a screen reader reaches.
  */
 export default function CrisisLink() {
   const { t } = useTranslation();
   const pathname = usePathname() || "/";
-  if (pathname.replace(/\/+$/, "") === "/crisis") return null;
+  if (CRISIS_PAGES.has(pathname.replace(/\/+$/, ""))) return null;
   return (
     <Link
       href="/crisis"
