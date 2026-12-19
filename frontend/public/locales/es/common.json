@@ -212,5 +212,17 @@
   "adminNav": "Admin",
   "errorTitle": "Algo no salió bien.",
   "errorBody": "Tus datos están a salvo. Podés probar de nuevo.",
-  "tryAgain": "Probar de nuevo"
+  "tryAgain": "Probar de nuevo",
+  "catComfort": "Un gatito",
+  "catCute": "Tierno",
+  "catAnimated": "Animado (gif)",
+  "catPhraseLabel": "Frase en la imagen (opcional)",
+  "catPhrasePlaceholder": "Estás a salvo",
+  "catShow": "Mostrame un gatito",
+  "catAnother": "Otro gatito",
+  "catLoading": "Cargando…",
+  "catError": "No se pudo cargar el gatito. Probá con otro.",
+  "catOffline": "Los gatitos necesitan conexión a internet.",
+  "catAlt": "Un gatito",
+  "catAltPhrase": "Un gatito con la frase: {phrase}"
 }

@@ -51,5 +51,7 @@
   "adminNamePlaceholder": "p. ej. Lluvia suave",
   "adminUploadError": "No se pudo subir 🥲 — quizás tu sesión caducó. Cierra sesión y vuelve a entrar.",
   "errorBody": "Tus datos están a salvo. Puedes probar de nuevo.",
-  "safeMessageTranscript": ""
+  "safeMessageTranscript": "",
+  "catShow": "Muéstrame un gatito",
+  "catError": "No se pudo cargar el gatito. Prueba con otro."
 }
