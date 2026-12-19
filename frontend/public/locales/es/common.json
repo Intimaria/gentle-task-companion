@@ -225,5 +225,8 @@
   "catApplyPhrase": "Ponerla en la foto",
   "catRemovePhrase": "Quitar la frase",
   "catPhraseHint": "La frase aparece escrita sobre la foto.",
-  "catOpen": "Gatitos"
+  "catOpen": "Gatitos",
+  "guestEnter": "Entrar sin cuenta",
+  "guestNote": "Lo que escribas queda solo en este dispositivo.",
+  "guestSignIn": "Ingresar para guardarlo en tu cuenta"
 }

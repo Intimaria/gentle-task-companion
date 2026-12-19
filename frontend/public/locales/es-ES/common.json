@@ -53,5 +53,6 @@
   "errorBody": "Tus datos están a salvo. Puedes probar de nuevo.",
   "safeMessageTranscript": "",
   "catError": "No se pudo cargar el gatito. Prueba con otro.",
-  "catAddPhrase": "Añadir una frase"
+  "catAddPhrase": "Añadir una frase",
+  "guestSignIn": "Inicia sesión para guardarlo en tu cuenta"
 }

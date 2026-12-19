@@ -221,5 +221,8 @@
   "catApplyPhrase": "Put it on the photo",
   "catRemovePhrase": "Remove the phrase",
   "catPhraseHint": "The phrase is written on the photo.",
-  "catOpen": "Kittens"
+  "catOpen": "Kittens",
+  "guestEnter": "Enter without an account",
+  "guestNote": "What you write stays only on this device.",
+  "guestSignIn": "Sign in to keep it in your account"
 }
