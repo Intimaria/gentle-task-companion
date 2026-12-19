@@ -224,5 +224,6 @@
   "catAddPhrase": "Agregar una frase",
   "catApplyPhrase": "Ponerla en la foto",
   "catRemovePhrase": "Quitar la frase",
-  "catPhraseHint": "La frase aparece escrita sobre la foto."
+  "catPhraseHint": "La frase aparece escrita sobre la foto.",
+  "catOpen": "Gatitos"
 }

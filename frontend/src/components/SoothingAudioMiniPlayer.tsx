@@ -12,6 +12,8 @@ interface SoothingAudioMiniPlayerProps {
   sound: { name: string; icon: string } | null;
   volume: number;
   setVolume: (v: number) => void;
+  /** true = dentro de un diálogo (no flotante). Fuera del diálogo, el resto de la página queda inerte. */
+  inline?: boolean;
 }
 function SoothingAudioMiniPlayer({
   current,
@@ -22,17 +24,24 @@ function SoothingAudioMiniPlayer({
   sound,
   volume,
   setVolume,
+  inline = false,
 }: SoothingAudioMiniPlayerProps) {
   const { t } = useTranslation();
   if (!sound || current === null) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-[9999] flex min-w-[280px] max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border-2 border-fuchsia-700 bg-white/95 px-5 py-3 shadow-2xl backdrop-blur-lg">
+    <div
+      className={
+        inline
+          ? "mb-4 flex w-full items-center gap-2 rounded-full border-2 border-fuchsia-700 bg-white px-4 py-2"
+          : "fixed bottom-4 left-1/2 z-[9999] flex min-w-[280px] max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border-2 border-fuchsia-700 bg-white/95 px-5 py-3 shadow-2xl backdrop-blur-lg"
+      }
+    >
       <span className="text-3xl" aria-hidden="true">
         {sound.icon}
       </span>
       {/* No truncation: long names wrap to two lines instead of being cut. */}
-      <span className="line-clamp-2 max-w-[9rem] text-base font-semibold leading-tight text-fuchsia-900">{t(sound.name)}</span>
+      <span className={`line-clamp-2 text-base font-semibold leading-tight text-fuchsia-900 ${inline ? "min-w-0 flex-1" : "max-w-[9rem]"}`}>{t(sound.name)}</span>
       {/* Play/Pause: the name changes with the action, without aria-pressed (APG). */}
       <button
         type="button"
@@ -62,7 +71,7 @@ function SoothingAudioMiniPlayer({
         value={volume}
         onChange={(e) => setVolume(Number(e.target.value))}
         aria-label={t("volume")}
-        className="h-6 w-24 accent-fuchsia-700"
+        className={`h-6 accent-fuchsia-700 ${inline ? "w-16" : "w-24"}`}
       />
     </div>
   );

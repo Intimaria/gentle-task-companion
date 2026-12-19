@@ -7,12 +7,17 @@
 //     (se pide primero el id con ?json=true y después /cat/<id>/says/<frase>).
 // Siempre fotos, nunca gif (los gif tardan 17-30 s y pesan 2-4 MB; medido 2026-12-19).
 // La imagen la pide el navegador directo a cataas: no pasa por el backend. Sin conexión no hay gatitos.
-import React, { useCallback, useEffect, useId, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../lib/i18n";
 
 const CATAAS = "https://cataas.com";
 const MAX_PHRASE = 60;
 const SIZE = "width=600&height=600&fit=cover";
+// Robustez (fallas medidas en uso real): los gif de la etiqueta cute (~4%) tardan 20-30 s
+// redimensionados y suelen fallar. Se saltean; y si una foto falla o tarda, se prueba otra.
+const MAX_JSON_TRIES = 5;
+const MAX_AUTO_RETRIES = 2;
+const IMAGE_TIMEOUT_MS = 10_000;
 
 /** URL de la imagen de un gatito puntual, con o sin frase. */
 export function catImageUrl(id: string, phrase: string): string {
@@ -22,9 +27,12 @@ export function catImageUrl(id: string, phrase: string): string {
 
 type Status = "loading" | "ok" | "error";
 
-export default function CatComfort() {
+/** titleId: el id del título lo pone el diálogo que contiene al componente. */
+export default function CatComfort({ titleId: externalTitleId }: { titleId?: string } = {}) {
   const { t } = useTranslation();
-  const titleId = useId();
+  const ownTitleId = useId();
+  const titleId = externalTitleId ?? ownTitleId;
+  const retries = useRef(0);
   const phraseId = useId();
   const editorId = useId();
   const [online, setOnline] = useState(true);
@@ -45,23 +53,38 @@ export default function CatComfort() {
     };
   }, []);
 
-  // Pide a cataas un gatito tierno al azar y se queda con su id.
-  const newCat = useCallback(async () => {
+  // Pide a cataas un gatito tierno al azar (que no sea gif) y se queda con su id.
+  const newCat = useCallback(async (manual = true) => {
+    if (manual) retries.current = 0;
     setStatus("loading");
     try {
-      const res = await fetch(`${CATAAS}/cat/cute?json=true&_=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { id?: string };
-      if (!data.id) throw new Error("no id");
-      setCatId(data.id);
+      for (let i = 0; i < MAX_JSON_TRIES; i++) {
+        const res = await fetch(`${CATAAS}/cat/cute?json=true&_=${Date.now()}-${i}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { id?: string; mimetype?: string };
+        if (!data.id || data.mimetype === "image/gif") continue;
+        setCatId(data.id);
+        return;
+      }
+      throw new Error("only gifs");
     } catch {
       setStatus("error");
     }
   }, []);
 
+  // Si la foto falla o tarda más de 10 s, probar otra sola (hasta 2 veces); después, avisar.
+  const imageFailed = useCallback(() => {
+    if (retries.current < MAX_AUTO_RETRIES) {
+      retries.current += 1;
+      void newCat(false);
+    } else {
+      setStatus("error");
+    }
+  }, [newCat]);
+
   // La foto primero: un gatito apenas aparece la sección (si hay conexión).
   useEffect(() => {
-    if (online && catId === null) void newCat();
+    if (online && catId === null) void newCat(true);
   }, [online, catId, newCat]);
 
   function applyPhrase() {
@@ -80,13 +103,16 @@ export default function CatComfort() {
   }
 
   const src = catId ? catImageUrl(catId, phrase) : null;
+
+  useEffect(() => {
+    if (!src || status !== "loading") return;
+    const timer = window.setTimeout(imageFailed, IMAGE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [src, status, imageFailed]);
   const alt = phrase ? t("catAltPhrase", { phrase }) : t("catAlt");
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex w-full max-w-md flex-col items-center gap-3 rounded-xl border border-orange-200 bg-orange-50/90 p-4 text-orange-950 shadow"
-    >
+    <section aria-labelledby={titleId} className="flex w-full flex-col items-center gap-3 text-orange-950">
       <h2 id={titleId} className="text-xl font-semibold">
         <span aria-hidden="true">🐱 </span>
         {t("catComfort")}
@@ -104,8 +130,9 @@ export default function CatComfort() {
                 src={src}
                 alt={alt}
                 onLoad={() => setStatus("ok")}
-                onError={() => setStatus("error")}
-                className="h-full w-full object-cover"
+                onError={imageFailed}
+                // Invisible hasta que carga: así no se ve el texto alternativo mientras espera.
+                className={`h-full w-full object-cover transition-opacity ${status === "ok" ? "opacity-100" : "opacity-0"}`}
               />
             )}
           </div>
@@ -117,7 +144,7 @@ export default function CatComfort() {
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => void newCat()}
+              onClick={() => void newCat(true)}
               className="min-h-11 rounded-full bg-orange-300 px-5 py-2 font-semibold text-orange-950 shadow hover:bg-orange-400"
             >
               <span aria-hidden="true">🐱 </span>

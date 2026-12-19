@@ -83,6 +83,8 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
 
   const [showBreathing, setShowBreathing] = useState(false);
   const [showSoothing, setShowSoothing] = useState(false);
+  const [showCats, setShowCats] = useState(false);
+  const catsTitleId = useId();
 
   // Start at 50 % (not 100 %) and remember the last volume the person chose.
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
@@ -225,9 +227,18 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
           <span>{t("playSafeMeditation")}</span>
         </button>
         )}
+        {comfort === "cats" && (
+        <button
+          type="button"
+          className="flex flex-1 flex-col items-center gap-2 rounded-xl border border-orange-200 bg-orange-100 px-6 py-4 font-semibold text-orange-900 shadow transition hover:bg-orange-200"
+          onClick={() => setShowCats(true)}
+        >
+          <span className="text-3xl" aria-hidden="true">🐱</span>
+          <span>{t("catOpen")}</span>
+        </button>
+        )}
       </div>
 
-      {comfort === "cats" && <CatComfort />}
 
       {/* Transcript of the recorded message (WCAG 1.2.1): readable without sound.
           Hidden until "safeMessageTranscript" has real text in the locale files
@@ -257,6 +268,8 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
       </div>
       )}
 
+      {/* Flotante solo con el diálogo de sonidos cerrado: con el diálogo abierto, lo de afuera queda inerte. */}
+      {!showSoothing && (
       <SoothingAudioMiniPlayer
         {...soothingAudio}
         volume={volume}
@@ -270,6 +283,7 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
             : null
         }
       />
+      )}
       {(isSafeMessagePlaying || isSafeMessagePaused) && (
         <div className="fixed bottom-20 left-1/2 z-[9999] flex min-w-[280px] max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-full border-2 border-green-700 bg-white/95 px-5 py-3 shadow-2xl backdrop-blur-lg">
           <span className="text-3xl" aria-hidden="true">🫂</span>
@@ -403,7 +417,35 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
         }}
         sounds={sounds}
         {...soothingAudio}
-      />
+      >
+        <SoothingAudioMiniPlayer
+          inline
+          {...soothingAudio}
+          volume={volume}
+          setVolume={setVolume}
+          sound={
+            soothingAudio.sound
+              ? {
+                  ...soothingAudio.sound,
+                  icon: soothingAudio.sound.icon ?? "",
+                }
+              : null
+          }
+        />
+      </SoothingAudioModal>
+
+      {comfort === "cats" && (
+        <Dialog open={showCats} onClose={() => setShowCats(false)} titleId={catsTitleId}>
+          {showCats && <CatComfort titleId={catsTitleId} />}
+          <button
+            type="button"
+            className="mt-4 rounded bg-fuchsia-200 px-6 py-2 font-semibold text-fuchsia-900 shadow"
+            onClick={() => setShowCats(false)}
+          >
+            {t("close")}
+          </button>
+        </Dialog>
+      )}
     </main>
   );
 }

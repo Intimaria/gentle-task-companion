@@ -1,5 +1,5 @@
 'use client'
-import React, { useId } from "react";
+import React, { useId, type ReactNode } from "react";
 import type { SoothingSound } from "../hooks/useSoothingAudio";
 import { useTranslation } from "../hooks/useTranslation";
 import Dialog from "./Dialog";
@@ -12,6 +12,8 @@ interface SoothingAudioModalProps {
   play: (index: number) => void;
   pause: () => void;
   sounds: SoothingSound[];
+  /** Controles del sonido que suena (pausa, detener, volumen), dentro del diálogo. */
+  children?: ReactNode;
 }
 
 export default function SoothingAudioModal({
@@ -22,6 +24,7 @@ export default function SoothingAudioModal({
   play,
   pause,
   sounds,
+  children,
 }: SoothingAudioModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -69,6 +72,7 @@ export default function SoothingAudioModal({
           );
         })}
       </div>
+      {children}
       <button
         type="button"
         className="mt-2 rounded bg-fuchsia-200 px-6 py-2 font-semibold text-fuchsia-900 shadow"

@@ -220,5 +220,6 @@
   "catAddPhrase": "Add a phrase",
   "catApplyPhrase": "Put it on the photo",
   "catRemovePhrase": "Remove the phrase",
-  "catPhraseHint": "The phrase is written on the photo."
+  "catPhraseHint": "The phrase is written on the photo.",
+  "catOpen": "Kittens"
 }
