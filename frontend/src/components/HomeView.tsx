@@ -47,6 +47,8 @@ const { t } = useTranslation();
 const { user, loading, signIn, signOut } = useAuth();
 // Modo sin cuenta: directo en "direct"; en "guestChoice", al tocar "Entrar sin cuenta".
 const [guest, setGuest] = useState(entry === "direct");
+// Prueba: en las entradas de prueba no se muestran los animalitos; queda un espacio de descanso visual.
+const showAnimals = entry === "wall";
 usePageTitle(user || guest ? "pageTitleHome" : null);
 
 const { announce, offerUndo } = useAnnouncer();
@@ -352,9 +354,11 @@ const handleSignOut = async () => {
           <p className="text-xs text-gray-700">
             {entry === "guestChoice" ? t("guestNote") : t("privacyNote")}
           </p>
+          {showAnimals && (
           <div className="mt-2">
             {animalButtons}
           </div>
+          )}
         </section>
         <div className="text-center">
           <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-fuchsia-900">
@@ -592,6 +596,10 @@ const handleSignOut = async () => {
   )}
 </section>
 
+    {!showAnimals ? (
+      // Descanso visual: un respiro entre las tarjetas, sin contenido.
+      <div aria-hidden="true" className="h-16 w-full" />
+    ) : (
     <section className="w-full max-w-md bg-white/70 rounded-xl shadow p-6 flex flex-col items-center gap-3">
       <h2 className="text-lg font-semibold text-fuchsia-700">
         {t("calmMoment")}
@@ -603,6 +611,7 @@ const handleSignOut = async () => {
       </Link>
       )}
     </section>
+    )}
 
     <section className="w-full max-w-md bg-white/70 rounded-xl shadow p-6">
       <h2 className="text-lg font-semibold mb-2 flex items-center gap-2 text-fuchsia-700">
