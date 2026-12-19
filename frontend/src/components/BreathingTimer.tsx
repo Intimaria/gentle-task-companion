@@ -170,9 +170,12 @@ export default function BreathingTimer({ cycles = 3, titleId }: { cycles?: numbe
         </select>
       </div>
 
+      {/* Caja fija de 240 px: el círculo mide 192 px y al inhalar crece al 125% (240 px),
+          así nunca invade el selector de ritmo ni los bordes del diálogo. */}
+      <div className="flex h-60 w-60 items-center justify-center">
       <div
         ref={circleRef}
-        className={`flex h-60 w-60 flex-col items-center justify-center rounded-full shadow-xl ${circleColour}`}
+        className={`flex h-48 w-48 flex-col items-center justify-center rounded-full shadow-xl ${circleColour}`}
         style={style}
       >
         {/* Live region: only the phase is announced, once per phase. */}
@@ -181,10 +184,11 @@ export default function BreathingTimer({ cycles = 3, titleId }: { cycles?: numbe
         </p>
         {active && (
           // role="timer" is not announced by default: the seconds stay silent.
-          <span role="timer" className="mt-2 font-mono text-lg text-blue-900">
-            {Math.ceil(remaining / 1000)} s
+          <span role="timer" className="mt-1 text-lg tabular-nums text-blue-900">
+            {Math.ceil(remaining / 1000)}{"\u00a0"}s
           </span>
         )}
+      </div>
       </div>
 
       {active && (
