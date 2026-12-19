@@ -2,32 +2,37 @@
 // Gatitos de cataas.com para la pantalla de crisis (página de prueba /crisis-gatos/).
 // La imagen la pide el navegador directo a cataas: no pasa por el backend.
 // La frase la escribe la persona y la dibuja cataas (/says/). Sin conexión no hay gatitos.
+// Siempre fotos (sin gif): los gif de cataas tardan 17-30 s y pesan 2-4 MB (medido 2026-12-19).
+// Siempre etiqueta "cute" y 600x600 recortado (fit=cover): ~50-70 KB, menos de 2 s.
 import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "../lib/i18n";
-import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 
 const CATAAS = "https://cataas.com";
 const MAX_PHRASE = 60;
 
-/** Arma la URL de cataas: /cat[/tags][/says/<frase>]?width=600&_=<nonce> */
-export function catUrl(opts: { cute: boolean; gif: boolean; phrase: string; nonce: number }): string {
-  const tags = [opts.gif ? "gif" : null, opts.cute ? "cute" : null].filter(Boolean).join(",");
-  let path = "/cat";
-  if (tags) path += `/${tags}`;
-  if (opts.phrase) path += `/says/${encodeURIComponent(opts.phrase)}`;
+// Tamaño fijo y frase legible: Verdana (más legible que Impact), fondo semitransparente
+// detrás del texto para que contraste sobre cualquier foto.
+const IMAGE_PARAMS = "width=600&height=600&fit=cover";
+const TEXT_PARAMS = "font=Verdana&fontSize=44&fontColor=%23ffffff&fontBackground=%23000000aa";
+
+/** Arma la URL de cataas: /cat/cute[/says/<frase>]?<tamaño>[&<texto>]&_=<nonce> */
+export function catUrl(opts: { phrase: string; nonce: number }): string {
+  let path = "/cat/cute";
+  let params = IMAGE_PARAMS;
+  if (opts.phrase) {
+    path += `/says/${encodeURIComponent(opts.phrase)}`;
+    params += `&${TEXT_PARAMS}`;
+  }
   // `_` evita que el navegador reutilice la imagen anterior al pedir "otro".
-  return `${CATAAS}${path}?width=600&_=${opts.nonce}`;
+  return `${CATAAS}${path}?${params}&_=${opts.nonce}`;
 }
 
 type Status = "idle" | "loading" | "ok" | "error";
 
 export default function CatComfort() {
   const { t } = useTranslation();
-  const reduceMotion = usePrefersReducedMotion();
   const phraseId = useId();
   const statusId = useId();
-  const [cute, setCute] = useState(true);
-  const [animated, setAnimated] = useState(false);
   const [phrase, setPhrase] = useState("");
   const [request, setRequest] = useState<{ url: string; phrase: string } | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -44,12 +49,9 @@ export default function CatComfort() {
     };
   }, []);
 
-  // Con "reducir movimiento" activo no se ofrecen ni se piden gifs.
-  const gif = animated && !reduceMotion;
-
   function showCat() {
     const p = phrase.trim().slice(0, MAX_PHRASE);
-    setRequest({ url: catUrl({ cute, gif, phrase: p, nonce: Date.now() }), phrase: p });
+    setRequest({ url: catUrl({ phrase: p, nonce: Date.now() }), phrase: p });
     setStatus("loading");
   }
 
@@ -69,19 +71,6 @@ export default function CatComfort() {
         <p role="status">{t("catOffline")}</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={cute} onChange={(e) => setCute(e.target.checked)} className="h-5 w-5" />
-              {t("catCute")}
-            </label>
-            {!reduceMotion && (
-              <label className="flex min-h-11 items-center gap-2">
-                <input type="checkbox" checked={animated} onChange={(e) => setAnimated(e.target.checked)} className="h-5 w-5" />
-                {t("catAnimated")}
-              </label>
-            )}
-          </div>
-
           <div className="flex w-full flex-col gap-1">
             <label htmlFor={phraseId} className="font-medium">
               {t("catPhraseLabel")}
