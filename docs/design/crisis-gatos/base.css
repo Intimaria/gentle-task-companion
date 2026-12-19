@@ -1,11 +1,12 @@
 *{box-sizing:border-box;margin:0;font-family:Ubuntu,"Segoe UI",Arial,sans-serif}
-body{min-height:844px;background:linear-gradient(135deg,#fbcfe8,#fae8ff 50%,#ddd6fe);padding:20px 16px;color:#4a044e}
+html{background:#e5e7eb}
+body{max-width:420px;margin:0 auto;min-height:844px;background:linear-gradient(135deg,#fbcfe8,#fae8ff 50%,#ddd6fe);padding:20px 16px;color:#4a044e}
 h1{color:#dc2626;text-align:center;font-size:26px;margin-bottom:6px}
 .tag{display:inline-block;background:#4a044e;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;margin-bottom:12px}
 .card{background:rgba(255,247,237,.92);border:1px solid #fed7aa;border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:999px;border:0;font-size:16px;font-weight:600}
 .primary{background:#fdba74;color:#431407}.ghost{background:#fff;color:#7c2d12;border:2px solid #fdba74}
-.img{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block}
+.img{width:100%;max-width:360px;margin:0 auto;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block}
 .chip{display:inline-block;padding:9px 14px;border-radius:999px;background:#fff;border:2px solid #f9a8d4;margin:4px;font-size:15px}
 .chip.on{background:#f9a8d4;border-color:#db2777;font-weight:600}
 .small{font-size:13px;color:#6b21a8;text-align:center}

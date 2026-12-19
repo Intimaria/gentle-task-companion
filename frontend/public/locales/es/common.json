@@ -214,12 +214,15 @@
   "errorBody": "Tus datos están a salvo. Podés probar de nuevo.",
   "tryAgain": "Probar de nuevo",
   "catComfort": "Un gatito",
-  "catPhraseLabel": "Frase en la imagen (opcional)",
-  "catShow": "Mostrame un gatito",
+  "catPhraseLabel": "Tu frase",
   "catAnother": "Otro gatito",
   "catLoading": "Cargando…",
   "catError": "No se pudo cargar el gatito. Probá con otro.",
   "catOffline": "Los gatitos necesitan conexión a internet.",
   "catAlt": "Un gatito",
-  "catAltPhrase": "Un gatito con la frase: {phrase}"
+  "catAltPhrase": "Un gatito con la frase: {phrase}",
+  "catAddPhrase": "Agregar una frase",
+  "catApplyPhrase": "Ponerla en la foto",
+  "catRemovePhrase": "Quitar la frase",
+  "catPhraseHint": "La frase aparece escrita sobre la foto."
 }

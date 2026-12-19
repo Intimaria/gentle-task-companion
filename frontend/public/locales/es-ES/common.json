@@ -52,6 +52,6 @@
   "adminUploadError": "No se pudo subir 🥲 — quizás tu sesión caducó. Cierra sesión y vuelve a entrar.",
   "errorBody": "Tus datos están a salvo. Puedes probar de nuevo.",
   "safeMessageTranscript": "",
-  "catShow": "Muéstrame un gatito",
-  "catError": "No se pudo cargar el gatito. Prueba con otro."
+  "catError": "No se pudo cargar el gatito. Prueba con otro.",
+  "catAddPhrase": "Añadir una frase"
 }

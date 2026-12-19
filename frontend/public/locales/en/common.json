@@ -210,12 +210,15 @@
   "errorBody": "Your data is safe. You can try again.",
   "tryAgain": "Try again",
   "catComfort": "A kitten",
-  "catPhraseLabel": "Phrase on the image (optional)",
-  "catShow": "Show me a kitten",
+  "catPhraseLabel": "Your phrase",
   "catAnother": "Another kitten",
   "catLoading": "Loading…",
   "catError": "The kitten couldn't load. Try another one.",
   "catOffline": "Kittens need an internet connection.",
   "catAlt": "A kitten",
-  "catAltPhrase": "A kitten with the phrase: {phrase}"
+  "catAltPhrase": "A kitten with the phrase: {phrase}",
+  "catAddPhrase": "Add a phrase",
+  "catApplyPhrase": "Put it on the photo",
+  "catRemovePhrase": "Remove the phrase",
+  "catPhraseHint": "The phrase is written on the photo."
 }
