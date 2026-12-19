@@ -67,6 +67,11 @@ beforeAll(async () => {
     createUploadUrl: async () => ({ id: "m1", s3Key: "media/sound/m1", putUrl: "http://x/put" }),
     confirmMedia: async () => {},
     deleteMedia: async () => {},
+    catFavorites: {
+      saveCatFavorite: async (_s: string, catId: string, phrase: string) => ({ id: "cf1", catId, phrase, savedAt: "2026-12-19T00:00:00.000Z" }),
+      listCatFavorites: async () => [],
+      deleteCatFavorite: async () => {},
+    },
   });
 });
 

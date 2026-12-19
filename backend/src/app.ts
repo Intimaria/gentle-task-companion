@@ -12,6 +12,7 @@ import {
   isPhone,
   isTimestamp,
   isId,
+  isCataasId,
 } from "./validation";
 import { createAuth, type AuthConfig } from "./auth/oidc";
 import type { Mood, CreateMoodInput } from "./data/moods";
@@ -29,6 +30,7 @@ import {
 } from "./data/companion";
 import type { SavedAnimal } from "./data/storage";
 import type { MediaItem } from "./data/media";
+import type { CatFavorite } from "./data/catFavorites";
 import { isMediaKind } from "./data/media";
 
 function isAdmin(sub: string, groups: string[]): boolean {
@@ -73,6 +75,11 @@ export interface AppDeps {
   createUploadUrl(kind: "sound" | "meditation", contentType: string): Promise<{ id: string; s3Key: string; putUrl: string }>;
   confirmMedia(item: { id: string; name: string; kind: "sound" | "meditation"; s3Key: string; contentType: string }): Promise<void>;
   deleteMedia(kind: "sound" | "meditation", id: string): Promise<void>;
+  catFavorites: {
+    saveCatFavorite(sub: string, catId: string, phrase: string): Promise<CatFavorite>;
+    listCatFavorites(sub: string): Promise<CatFavorite[]>;
+    deleteCatFavorite(sub: string, id: string): Promise<void>;
+  };
 }
 
 export function createApp(deps: AppDeps): Hono {
@@ -242,6 +249,21 @@ export function createApp(deps: AppDeps): Hono {
       }
       return c.json({ error: "could not save animal" }, 502);
     }
+  });
+
+  // Gatitos de cataas guardados en el perfil: solo id + frase (no se baja la imagen).
+  app.post("/cats/favorites", async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!isCataasId(body.catId)) return c.json({ error: "invalid catId" }, 400);
+    const phrase = optionalText(body.phrase, LIMITS.catPhrase);
+    if (phrase === null) return c.json({ error: `phrase must be at most ${LIMITS.catPhrase} characters` }, 400);
+    return c.json(await deps.catFavorites.saveCatFavorite(c.get("sub"), body.catId, phrase ?? ""), 201);
+  });
+  app.get("/cats/favorites", async (c) => c.json({ favorites: await deps.catFavorites.listCatFavorites(c.get("sub")) }));
+  app.delete("/cats/favorites/:id", async (c) => {
+    if (!isId(c.req.param("id"))) return c.json({ error: "invalid id" }, 400);
+    await deps.catFavorites.deleteCatFavorite(c.get("sub"), c.req.param("id"));
+    return c.body(null, 204);
   });
 
   app.get("/companion/saved", async (c) => {

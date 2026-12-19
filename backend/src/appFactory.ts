@@ -9,6 +9,7 @@ import { getDashboard } from "./data/dashboard";
 import { getRandomAnimal } from "./data/companion";
 import { saveAnimal, listSaved } from "./data/storage";
 import { listMedia, createUploadUrl, confirmMedia, deleteMedia } from "./data/media";
+import { saveCatFavorite, listCatFavorites, deleteCatFavorite } from "./data/catFavorites";
 
 /** Wiring único de deps → app. Lo usan server.ts (node) y lambda.ts (aws-lambda). */
 export function createAppFromEnv(): Hono {
@@ -26,5 +27,6 @@ export function createAppFromEnv(): Hono {
     createUploadUrl,
     confirmMedia,
     deleteMedia,
+    catFavorites: { saveCatFavorite, listCatFavorites, deleteCatFavorite },
   });
 }

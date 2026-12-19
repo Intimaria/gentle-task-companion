@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { saveCatFavorite, listCatFavorites, deleteCatFavorite } from "../src/data/catFavorites";
 import { generateKeyPair, exportJWK, SignJWT, createLocalJWKSet, type JWK } from "jose";
 import { createApp } from "../src/app";
 import { createMood, listMoods, deleteMood } from "../src/data/moods";
@@ -48,6 +49,7 @@ beforeAll(async () => {
     createUploadUrl: async () => ({ id: "m1", s3Key: "media/sound/m1", putUrl: "http://x/put" }),
     confirmMedia: async () => {},
     deleteMedia: async () => {},
+    catFavorites: { saveCatFavorite, listCatFavorites, deleteCatFavorite },
   });
 });
 
@@ -295,5 +297,36 @@ describe("input limits", () => {
     expect((await app.request(`/tasks/${"a".repeat(65)}`, { method: "DELETE", headers: h })).status).toBe(400);
     expect((await app.request("/moods?ts=not%20a%20date", { method: "DELETE", headers: h })).status).toBe(400);
     expect((await app.request("/gratitudes?ts=%3Cx%3E", { method: "DELETE", headers: h })).status).toBe(400);
+  });
+});
+
+describe("cat favorites (cataas id + phrase)", () => {
+  const h = async (sub: string) => ({ Authorization: `Bearer ${await sign(sub)}`, "Content-Type": "application/json" });
+
+  it("requires a token", async () => {
+    const res = await app.request("/cats/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catId: "MXKi9Rdi8SAuFq8k" }) });
+    expect(res.status).toBe(401);
+  });
+
+  it("saves, lists and deletes a cat with its phrase", async () => {
+    const headers = await h(`catfav-${Math.floor(performance.now() * 1000)}`);
+    const post = await app.request("/cats/favorites", { method: "POST", headers, body: JSON.stringify({ catId: "MXKi9Rdi8SAuFq8k", phrase: "dame un abrazo" }) });
+    expect(post.status).toBe(201);
+    const saved = await post.json();
+    const list = await (await app.request("/cats/favorites", { headers })).json();
+    expect(list.favorites).toHaveLength(1);
+    expect(list.favorites[0]).toMatchObject({ catId: "MXKi9Rdi8SAuFq8k", phrase: "dame un abrazo" });
+    expect((await app.request(`/cats/favorites/${saved.id}`, { method: "DELETE", headers })).status).toBe(204);
+    expect((await (await app.request("/cats/favorites", { headers })).json()).favorites).toHaveLength(0);
+  });
+
+  it("rejects an invalid cat id and a phrase over 60 characters", async () => {
+    const headers = await h("catfav-invalid");
+    for (const catId of ["../x", "a b", "short", "x".repeat(40), 123]) {
+      const res = await app.request("/cats/favorites", { method: "POST", headers, body: JSON.stringify({ catId }) });
+      expect(res.status).toBe(400);
+    }
+    const long = await app.request("/cats/favorites", { method: "POST", headers, body: JSON.stringify({ catId: "MXKi9Rdi8SAuFq8k", phrase: "p".repeat(61) }) });
+    expect(long.status).toBe(400);
   });
 });

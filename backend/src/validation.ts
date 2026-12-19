@@ -6,6 +6,7 @@
 export const MAX_BODY_BYTES = 16 * 1024;
 
 export const LIMITS = {
+  catPhrase: 60,
   taskText: 200,
   gratitudeText: 500,
   moodNote: 500,
@@ -60,6 +61,11 @@ export function isPhone(v: unknown): v is string {
 /** Timestamp ISO usado como clave (ánimos, gratitudes). */
 export function isTimestamp(v: unknown): v is string {
   return typeof v === "string" && v.length <= LIMITS.timestamp && /^[0-9T:.\-Z+]+$/.test(v);
+}
+
+/** Id de un gatito de cataas.com (alfanumérico, por ejemplo "MXKi9Rdi8SAuFq8k"). */
+export function isCataasId(v: unknown): v is string {
+  return typeof v === "string" && /^[A-Za-z0-9]{8,32}$/.test(v);
 }
 
 /** Identificador en la URL o en el cuerpo (ULID u otros ids cortos). */
