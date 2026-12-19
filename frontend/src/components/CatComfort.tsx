@@ -81,7 +81,6 @@ export default function CatComfort() {
               value={phrase}
               maxLength={MAX_PHRASE}
               onChange={(e) => setPhrase(e.target.value)}
-              placeholder={t("catPhrasePlaceholder")}
               className="rounded-lg border-2 border-orange-300 bg-white px-3 py-2 text-gray-900"
             />
           </div>
