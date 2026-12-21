@@ -9,21 +9,19 @@
 // La imagen la pide el navegador directo a cataas: no pasa por el backend. Sin conexión no hay gatitos.
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../lib/i18n";
+import { useAuth } from "../hooks/useAuth";
+import { api } from "../lib/api";
+import { catImageUrl, setPendingCat } from "../lib/catFavorites";
 
 const CATAAS = "https://cataas.com";
 const MAX_PHRASE = 60;
-const SIZE = "width=600&height=600&fit=cover";
 // Robustez (fallas medidas en uso real): los gif de la etiqueta cute (~4%) tardan 20-30 s
 // redimensionados y suelen fallar. Se saltean; y si una foto falla o tarda, se prueba otra.
 const MAX_JSON_TRIES = 5;
 const MAX_AUTO_RETRIES = 2;
 const IMAGE_TIMEOUT_MS = 10_000;
 
-/** URL de la imagen de un gatito puntual, con o sin frase. */
-export function catImageUrl(id: string, phrase: string): string {
-  const says = phrase ? `/says/${encodeURIComponent(phrase)}` : "";
-  return `${CATAAS}/cat/${encodeURIComponent(id)}${says}?${SIZE}`;
-}
+export { catImageUrl };
 
 type Status = "loading" | "ok" | "error";
 
@@ -33,6 +31,27 @@ export default function CatComfort({ titleId: externalTitleId }: { titleId?: str
   const ownTitleId = useId();
   const titleId = externalTitleId ?? ownTitleId;
   const retries = useRef(0);
+  const { user, signIn } = useAuth();
+  const askId = useId();
+  // Guardar en el perfil: con sesión, directo; sin sesión, primero se explica y se ofrece ingresar.
+  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [askSignIn, setAskSignIn] = useState(false);
+  const signInButton = useRef<HTMLButtonElement>(null);
+  // El panel aparece debajo de los botones: llevarlo a la vista y poner el foco en su acción.
+  useEffect(() => {
+    if (!askSignIn) return;
+    signInButton.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    signInButton.current?.focus({ preventScroll: true });
+  }, [askSignIn]);
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => {
+    try {
+      const probe = new File([""], "gatito.jpg", { type: "image/jpeg" });
+      setCanShare(typeof navigator.share === "function" && !!navigator.canShare?.({ files: [probe] }));
+    } catch {
+      setCanShare(false);
+    }
+  }, []);
   const phraseId = useId();
   const editorId = useId();
   const [online, setOnline] = useState(true);
@@ -103,6 +122,68 @@ export default function CatComfort({ titleId: externalTitleId }: { titleId?: str
   }
 
   const src = catId ? catImageUrl(catId, phrase) : null;
+
+  // Cambió el gatito o la frase: lo guardado antes ya no es "este".
+  useEffect(() => {
+    setSave("idle");
+    setAskSignIn(false);
+  }, [catId, phrase]);
+
+  const fileName = phrase ? `gatito-${phrase.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, "-").slice(0, 30)}.jpg` : "gatito.jpg";
+
+  async function imageFile(): Promise<File> {
+    const res = await fetch(src!, { cache: "force-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    const blob = await res.blob();
+    return new File([blob], fileName, { type: blob.type || "image/jpeg" });
+  }
+
+  async function download() {
+    if (!src) return;
+    try {
+      const file = await imageFile();
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(src, "_blank", "noopener");
+    }
+  }
+
+  async function share() {
+    if (!src) return;
+    try {
+      await navigator.share({ files: [await imageFile()], title: t("catComfort") });
+    } catch {
+      /* la persona canceló o el navegador no pudo: no hace falta avisar */
+    }
+  }
+
+  async function saveToProfile() {
+    if (!catId) return;
+    if (!user) {
+      setAskSignIn(true);
+      return;
+    }
+    setSave("saving");
+    try {
+      await api.saveCatFavorite(catId, phrase);
+      setSave("saved");
+    } catch {
+      setSave("error");
+    }
+  }
+
+  function signInAndSave() {
+    if (!catId) return;
+    setPendingCat({ catId, phrase });
+    void signIn(window.location.pathname);
+  }
 
   useEffect(() => {
     if (!src || status !== "loading") return;
@@ -197,6 +278,65 @@ export default function CatComfort({ titleId: externalTitleId }: { titleId?: str
               )}
             </div>
           </div>
+
+          {/* Quedarse con el gatito: bajar (sin cuenta), guardar en el perfil, compartir. */}
+          {src && status === "ok" && (
+            <div className="flex w-full flex-wrap justify-center gap-3 border-t border-orange-200 pt-3">
+              <button
+                type="button"
+                onClick={() => void download()}
+                className="min-h-11 rounded-full border-2 border-orange-300 bg-white px-4 py-2 font-semibold text-orange-900"
+              >
+                <span aria-hidden="true">⬇️ </span>
+                {t("catDownload")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveToProfile()}
+                disabled={save === "saving" || save === "saved"}
+                className="min-h-11 rounded-full border-2 border-orange-300 bg-white px-4 py-2 font-semibold text-orange-900 disabled:opacity-60"
+              >
+                <span aria-hidden="true">♡ </span>
+                {t("catSaveProfile")}
+              </button>
+              {canShare && (
+                <button
+                  type="button"
+                  onClick={() => void share()}
+                  className="min-h-11 rounded-full border-2 border-orange-300 bg-white px-4 py-2 font-semibold text-orange-900"
+                >
+                  {t("catShare")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {askSignIn && (
+            <div role="group" aria-labelledby={askId} className="w-full rounded-xl border border-fuchsia-300 bg-fuchsia-50 p-3 text-center">
+              <p id={askId} className="text-sm text-fuchsia-950">{t("catNeedsAccount")}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-3">
+                <button
+                  ref={signInButton}
+                  type="button"
+                  onClick={signInAndSave}
+                  className="min-h-11 rounded-full bg-fuchsia-700 px-4 py-2 font-semibold text-white"
+                >
+                  {t("catSignInAndSave")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAskSignIn(false)}
+                  className="min-h-11 rounded-full border-2 border-fuchsia-300 bg-white px-4 py-2 font-semibold text-fuchsia-900"
+                >
+                  {t("catNotNow")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <p role="status" className="min-h-5 text-sm text-fuchsia-900">
+            {save === "saving" ? t("catSaving") : save === "saved" ? t("catSaved") : save === "error" ? t("catSaveError") : ""}
+          </p>
         </>
       )}
     </section>

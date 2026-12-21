@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect } from "react";
 import { userManager } from "../../../lib/oidc";
+import { safeReturnTo } from "../../../lib/returnTo";
 import { useTranslation, usePageTitle } from "../../../lib/i18n";
 
 export default function AuthCallback() {
@@ -8,7 +9,7 @@ export default function AuthCallback() {
   usePageTitle("signingIn");
   useEffect(() => {
     userManager.signinRedirectCallback()
-      .then(() => { window.location.replace("/"); })
+      .then((u) => { window.location.replace(safeReturnTo((u?.state as { returnTo?: unknown } | undefined)?.returnTo)); })
       .catch(() => { window.location.replace("/"); });
   }, []);
   return (

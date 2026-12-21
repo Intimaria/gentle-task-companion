@@ -61,6 +61,21 @@ async function fakeSignIn(page: Page) {
   );
 }
 
+// Fake cataas.com: a fixed kitten id and a 1x1 PNG, so the cat tests don't depend on the internet.
+const CAT_ID = "AbCdEfGh1234";
+const PNG_1PX = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+  "base64"
+);
+async function mockCataas(page: Page) {
+  await page.route(/cataas\.com\//, (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("json") === "true")
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: CAT_ID, mimetype: "image/jpeg" }) });
+    return route.fulfill({ status: 200, contentType: "image/png", body: PNG_1PX });
+  });
+}
+
 type Summary = { state: string; count: number; ids: string[] };
 
 async function scan(page: Page, state: string, project: string, results: Summary[]) {
@@ -221,6 +236,84 @@ test.describe("@state dialogs and states", () => {
     await page.getByRole("button", { name: d.completed, exact: true }).click();
     await expect(page.getByRole("dialog", { name: d.completedTasks })).toBeVisible();
     await scan(page, "completed dialog", info.project.name, results);
+  });
+});
+
+test.describe("@state saving a kitten", () => {
+  test("signed out: save asks to sign in first, and remembers the kitten", async ({ page }, info) => {
+    const d = dictFor(info.project.name);
+    await mockApi(page);
+    await mockCataas(page);
+    await page.goto("/crisis-gatos/");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: d.catOpen }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: d.catSaveProfile }).click();
+    const signIn = dialog.getByRole("button", { name: d.catSignInAndSave, exact: true });
+    await expect(signIn).toBeFocused();
+    await scan(page, "cat: sign-in panel", info.project.name, []);
+
+    await dialog.getByRole("button", { name: d.catNotNow, exact: true }).click();
+    await expect(signIn).toBeHidden();
+
+    await dialog.getByRole("button", { name: d.catSaveProfile }).click();
+    const oidc = page.waitForRequest(/localhost:8081\//);
+    await signIn.click();
+    await oidc;
+    const pending = await page.evaluate(() => sessionStorage.getItem("gentle-pending-cat"));
+    expect(JSON.parse(pending ?? "null")).toEqual({ catId: CAT_ID, phrase: "" });
+  });
+
+  test("back from sign-in: the remembered kitten is saved once", async ({ page }, info) => {
+    const d = dictFor(info.project.name);
+    const posts: unknown[] = [];
+    await mockApi(page);
+    await page.route(/localhost:8080\/cats\/favorites$/, (route) => {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "fav-1" }) });
+    });
+    await mockCataas(page);
+    await fakeSignIn(page);
+    await page.addInitScript((id) => {
+      if (!sessionStorage.getItem("seeded")) {
+        sessionStorage.setItem("seeded", "1");
+        sessionStorage.setItem("gentle-pending-cat", JSON.stringify({ catId: id, phrase: "Respirá" }));
+      }
+    }, CAT_ID);
+    await page.goto("/crisis-gatos/");
+    await expect(page.getByText(d.catSaved)).toBeVisible();
+    await expect(page.getByRole("link", { name: d.catSeeInProfile })).toHaveAttribute("href", /\/perfil/);
+    await scan(page, "cat: saved after sign-in", info.project.name, []);
+    expect(posts).toEqual([{ catId: CAT_ID, phrase: "Respirá" }]);
+
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    expect(posts).toHaveLength(1);
+  });
+
+  test("profile: my kittens, remove with undo", async ({ page }, info) => {
+    const d = dictFor(info.project.name);
+    await mockApi(page);
+    await page.route(/localhost:8080\/cats\/favorites$/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ favorites: [{ id: "fav-1", catId: CAT_ID, phrase: "Hola", savedAt: "2026-12-19T10:00:00Z" }] }),
+      })
+    );
+    await mockCataas(page);
+    await fakeSignIn(page);
+    await page.goto("/perfil/");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("heading", { name: d.myCats })).toBeVisible();
+    const alt = d.catAltPhrase.replace("{phrase}", "Hola");
+    await expect(page.getByRole("img", { name: alt })).toBeVisible();
+    await scan(page, "profile: my kittens", info.project.name, []);
+
+    await page.getByRole("button", { name: `${d.catRemove}: ${alt}` }).click();
+    await expect(page.getByRole("img", { name: alt })).toBeHidden();
+    await page.getByRole("button", { name: d.undo, exact: true }).click();
+    await expect(page.getByRole("img", { name: alt })).toBeVisible();
   });
 });
 

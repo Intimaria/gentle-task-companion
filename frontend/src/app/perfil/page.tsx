@@ -8,6 +8,8 @@ import { useTranslation, usePageTitle } from "../../lib/i18n";
 import { useAnnouncer } from "../../components/Announcer";
 import { moodEmoji, moodKey } from "../../lib/moods";
 import type { Dashboard } from "../../types/api";
+import type { CatFavorite } from "../../lib/api";
+import { catImageUrl } from "../../lib/catFavorites";
 
 type ProfileData = {
   moods: Dashboard["moods"];
@@ -31,6 +33,7 @@ export default function PerfilPage() {
   const router = useRouter();
   const [data, setData] = useState<ProfileData | null>(null);
   const [saved, setSaved] = useState<{ id: string; species: string; savedAt: string; url: string }[]>([]);
+  const [cats, setCats] = useState<CatFavorite[]>([]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -51,6 +54,7 @@ export default function PerfilPage() {
       setData(null);
     });
     api.getSaved().then(r => setSaved(r.saved)).catch(() => {});
+    api.listCatFavorites().then(r => setCats(r.favorites)).catch(() => {});
   }, [user]);
 
   if (loading) {
@@ -79,6 +83,20 @@ export default function PerfilPage() {
         try { await del(); } catch { /* ignore; removed locally anyway */ }
       },
       undo: () => setData(d => d && ({ ...d, [key]: insertAt(d[key] as unknown[], idx, item) })),
+      focusAfter: () => headingRef.current,
+    });
+  }
+
+  // Gatitos guardados: mismo patrón de borrar con "Deshacer".
+  function removeCat(idx: number) {
+    const cat = cats[idx];
+    setCats(list => list.filter((_, i) => i !== idx));
+    offerUndo({
+      message: t("catRemoved"),
+      commit: async () => {
+        try { await api.deleteCatFavorite(cat.id); } catch { /* ignore; removed locally anyway */ }
+      },
+      undo: () => setCats(list => insertAt(list, idx, cat)),
       focusAfter: () => headingRef.current,
     });
   }
@@ -128,6 +146,30 @@ export default function PerfilPage() {
             <p className="text-gray-700 text-sm">
               {t("noSavedAnimals")}
             </p>
+          )}
+        </div>
+
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold mb-3 text-fuchsia-700">{t("myCats")}</h2>
+          {cats.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-3">
+              {cats.map((c, i) => {
+                const alt = c.phrase ? t("catAltPhrase", { phrase: c.phrase }) : t("catAlt");
+                return (
+                  <li key={c.id} className="relative">
+                    <img src={catImageUrl(c.catId, c.phrase ?? "")} alt={alt} loading="lazy" className="aspect-square w-full rounded-lg object-cover bg-orange-100" />
+                    <button
+                      type="button"
+                      aria-label={`${t("catRemove")}: ${alt}`}
+                      className="absolute right-1 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow hover:text-red-700"
+                      onClick={() => removeCat(i)}
+                    ><span aria-hidden="true">🗑️</span></button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-gray-700 text-sm">{t("noSavedCats")}</p>
           )}
         </div>
 

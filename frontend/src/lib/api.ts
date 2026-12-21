@@ -36,6 +36,12 @@ export const api = {
   getSaved: () =>
     req<{ saved: { id: string; species: string; savedAt: string; url: string }[] }>("/companion/saved"),
 
+  // Gatitos de cataas guardados en el perfil (solo id + frase).
+  saveCatFavorite: (catId: string, phrase: string) =>
+    req<CatFavorite>("/cats/favorites", { method: "POST", body: JSON.stringify({ catId, phrase }) }),
+  listCatFavorites: () => req<{ favorites: CatFavorite[] }>("/cats/favorites"),
+  deleteCatFavorite: (id: string) => req<void>(`/cats/favorites/${id}`, { method: "DELETE" }),
+
   // Media (admin gestiona; listado público)
   whoami: () => req<{ sub: string; isAdmin: boolean }>("/admin/whoami"),
   listMedia: (kind?: MediaKind) =>
@@ -50,6 +56,13 @@ export const api = {
   deleteMedia: (kind: MediaKind, id: string) =>
     req<void>(`/admin/media/${kind}/${id}`, { method: "DELETE" }),
 };
+
+export interface CatFavorite {
+  id: string;
+  catId: string;
+  phrase: string;
+  savedAt: string;
+}
 
 export type MediaKind = "sound" | "meditation";
 export interface MediaItem {

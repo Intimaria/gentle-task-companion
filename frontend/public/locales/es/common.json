@@ -228,5 +228,19 @@
   "catOpen": "Gatitos",
   "guestEnter": "Entrar sin cuenta",
   "guestNote": "Lo que escribas queda solo en este dispositivo.",
-  "guestSignIn": "Ingresar para guardarlo en tu cuenta"
+  "guestSignIn": "Ingresar para guardarlo en tu cuenta",
+  "catDownload": "Bajar la imagen",
+  "catSaveProfile": "Guardar en mi perfil",
+  "catSaving": "Guardando…",
+  "catSaved": "Guardado en tu perfil 💛",
+  "catSaveError": "No se pudo guardar. Probá de nuevo en un rato.",
+  "catShare": "Compartir",
+  "catNeedsAccount": "Para guardar este gatito con tu frase, ingresá. Lo vas a encontrar en tu perfil.",
+  "catSignInAndSave": "Ingresar y guardar",
+  "catNotNow": "Ahora no",
+  "catSeeInProfile": "Verlo en tu perfil",
+  "myCats": "Mis gatitos",
+  "noSavedCats": "Todavía no guardaste gatitos. En la pantalla de crisis, abrí \"Gatitos\" y tocá \"Guardar en mi perfil\".",
+  "catRemove": "Quitar gatito",
+  "catRemoved": "Gatito quitado"
 }

@@ -13,6 +13,7 @@ import { useTranslation, usePageTitle, safeMessageAudioFor } from "../lib/i18n";
 import { useAnnouncer } from "./Announcer";
 import { DEFAULT_VOLUME, fadeIn, loadVolume, safePlay, saveVolume } from "../lib/audio";
 import CatComfort from "./CatComfort";
+import { takePendingCat } from "../lib/catFavorites";
 
 /** Qué ofrece la pantalla como consuelo: la meditación grabada (hoy) o los gatitos (prueba). */
 export type CrisisComfort = "meditation" | "cats";
@@ -32,6 +33,24 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
   const [showTranscript, setShowTranscript] = useState(false);
   const safeMessageRef = useRef<HTMLAudioElement | null>(null);
   const stopSafeFade = useRef<(() => void) | null>(null);
+
+  // Volvió de "Ingresar y guardar": guardar el gatito que había elegido antes de ingresar.
+  const [pendingCatSaved, setPendingCatSaved] = useState<"saved" | "error" | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const pending = takePendingCat();
+    if (!pending) return;
+    api
+      .saveCatFavorite(pending.catId, pending.phrase)
+      .then(() => {
+        setPendingCatSaved("saved");
+        announce(t("catSaved"));
+      })
+      .catch(() => {
+        setPendingCatSaved("error");
+        announce(t("catSaveError"));
+      });
+  }, [user, announce, t]);
 
   const contactTitleId = useId();
   const breathingTitleId = useId();
@@ -172,6 +191,18 @@ export default function CrisisView({ comfort = "meditation" }: { comfort?: Crisi
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-gradient-to-br from-pink-200 via-fuchsia-100 to-violet-200 p-4 pb-32">
       <h1 className="mb-2 text-center text-3xl font-bold text-red-600 drop-shadow">{t("crisisSupport")}</h1>
       <p className="mb-4 max-w-xl text-center text-lg text-fuchsia-900">{t("crisisDescription")}</p>
+      {pendingCatSaved && (
+        <p className="rounded-xl bg-white/80 px-4 py-2 text-center text-fuchsia-900 shadow">
+          {pendingCatSaved === "saved" ? (
+            <>
+              {t("catSaved")}{" "}
+              <Link href="/perfil" className="font-semibold underline">{t("catSeeInProfile")}</Link>
+            </>
+          ) : (
+            t("catSaveError")
+          )}
+        </p>
+      )}
       {contact && (
         <div className="mt-4 flex flex-col gap-2">
           <a

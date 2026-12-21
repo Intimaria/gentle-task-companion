@@ -5,7 +5,8 @@ import { userManager, type User } from "../lib/oidc";
 interface AuthContextType {
   user: { id: string; email?: string } | null;
   loading: boolean;
-  signIn: () => Promise<void>;
+  /** returnTo: ruta de la app a la que volver después del login (por defecto "/"). */
+  signIn: (returnTo?: unknown) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -30,7 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = () => userManager.signinRedirect();
+  // `returnTo` viaja en el "state" de OIDC y vuelve en el callback. Se ignora si no es texto
+  // (por ejemplo, el evento de click cuando se usa como onClick={signIn}).
+  const signIn = (returnTo?: unknown) =>
+    userManager.signinRedirect(typeof returnTo === "string" ? { state: { returnTo } } : undefined);
   const signOut = async () => { await userManager.removeUser(); setUser(null); };
 
   return <AuthContext.Provider value={{ user, loading, signIn, signOut }}>{children}</AuthContext.Provider>;

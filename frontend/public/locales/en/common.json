@@ -224,5 +224,19 @@
   "catOpen": "Kittens",
   "guestEnter": "Enter without an account",
   "guestNote": "What you write stays only on this device.",
-  "guestSignIn": "Sign in to keep it in your account"
+  "guestSignIn": "Sign in to keep it in your account",
+  "catDownload": "Download the image",
+  "catSaveProfile": "Save to my profile",
+  "catSaving": "Saving…",
+  "catSaved": "Saved to your profile 💛",
+  "catSaveError": "Couldn't save it. Try again in a moment.",
+  "catShare": "Share",
+  "catNeedsAccount": "To save this kitten with your phrase, sign in. You'll find it in your profile.",
+  "catSignInAndSave": "Sign in and save",
+  "catNotNow": "Not now",
+  "catSeeInProfile": "See it in your profile",
+  "myCats": "My kittens",
+  "noSavedCats": "You haven't saved any kittens yet. In the crisis screen, open \"Kittens\" and tap \"Save to my profile\".",
+  "catRemove": "Remove kitten",
+  "catRemoved": "Kitten removed"
 }

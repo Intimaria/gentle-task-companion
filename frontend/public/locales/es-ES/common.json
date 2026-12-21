@@ -54,5 +54,10 @@
   "safeMessageTranscript": "",
   "catError": "No se pudo cargar el gatito. Prueba con otro.",
   "catAddPhrase": "Añadir una frase",
-  "guestSignIn": "Inicia sesión para guardarlo en tu cuenta"
+  "guestSignIn": "Inicia sesión para guardarlo en tu cuenta",
+  "catDownload": "Descargar la imagen",
+  "catSaveError": "No se ha podido guardar. Prueba de nuevo en un rato.",
+  "catNeedsAccount": "Para guardar este gatito con tu frase, inicia sesión. Lo encontrarás en tu perfil.",
+  "catSignInAndSave": "Iniciar sesión y guardar",
+  "noSavedCats": "Todavía no has guardado gatitos. En la pantalla de crisis, abre \"Gatitos\" y toca \"Guardar en mi perfil\"."
 }
